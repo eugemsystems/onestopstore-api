@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.5] — 2026-12-01
+
+### Changed
+- Marketing feedback page: the Recent Feedback table is now at the top, with the stats cards and charts below it. `resources/views/admin/marketing-feedback/index.blade.php`
+
 ## [v1.5.4] — 2026-12-01
 
 ### Changed

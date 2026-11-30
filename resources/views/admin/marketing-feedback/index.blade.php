@@ -41,108 +41,8 @@
         </div>
     </div>
 
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card text-center">
-                <div class="card-body">
-                    <h5 class="card-title text-muted">Total Responses</h5>
-                    <h2 class="display-4">{{ $stats['total_responses'] }}</h2>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card text-center">
-                <div class="card-body">
-                    <h5 class="card-title text-muted">Average Score</h5>
-                    <h2 class="display-4">{{ $stats['average_score'] }}</h2>
-                    <small class="text-muted">out of 4</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card text-center bg-success text-white">
-                <div class="card-body">
-                    <h5 class="card-title">Excellent Ratings</h5>
-                    <h2 class="display-4">{{ $stats['rating_distribution']['excellent'] ?? 0 }}</h2>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card text-center bg-danger text-white">
-                <div class="card-body">
-                    <h5 class="card-title">Poor Ratings</h5>
-                    <h2 class="display-4">{{ $stats['rating_distribution']['poor'] ?? 0 }}</h2>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Charts Row -->
-    <div class="row mb-4">
-        <!-- Rating Distribution Pie Chart -->
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Rating Distribution</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="ratingChart" height="300"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Source Distribution Pie Chart -->
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Traffic Sources</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="sourceChart" height="300"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Daily Responses Line Chart -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Daily Responses Trend</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="dailyChart" height="100"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Country Distribution Bar Chart -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">
-                        <i class="bi bi-globe"></i> Feedback by Country (Top 10)
-                    </h5>
-                </div>
-                <div class="card-body">
-                    @if($stats['country_distribution']->count() > 0)
-                        <canvas id="countryChart" height="80"></canvas>
-                    @else
-                        <div class="text-center py-4">
-                            <p class="text-muted">No country data available yet.</p>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Feedback Table -->
-    <div class="card">
+    <div class="card mb-4">
         <div class="card-header">
             <h5 class="mb-0">Recent Feedback</h5>
         </div>
@@ -244,6 +144,106 @@
             <!-- Pagination -->
             <div class="mt-3">
                 {{ $feedback->appends(['date_from' => $dateFrom, 'date_to' => $dateTo])->links() }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Total Responses</h5>
+                    <h2 class="display-4">{{ $stats['total_responses'] }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Average Score</h5>
+                    <h2 class="display-4">{{ $stats['average_score'] }}</h2>
+                    <small class="text-muted">out of 4</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Excellent Ratings</h5>
+                    <h2 class="display-4">{{ $stats['rating_distribution']['excellent'] ?? 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-danger text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Poor Ratings</h5>
+                    <h2 class="display-4">{{ $stats['rating_distribution']['poor'] ?? 0 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Rating Distribution Pie Chart -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Rating Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="ratingChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Source Distribution Pie Chart -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Traffic Sources</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="sourceChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Responses Line Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Daily Responses Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="dailyChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Country Distribution Bar Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-globe"></i> Feedback by Country (Top 10)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if($stats['country_distribution']->count() > 0)
+                        <canvas id="countryChart" height="80"></canvas>
+                    @else
+                        <div class="text-center py-4">
+                            <p class="text-muted">No country data available yet.</p>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
