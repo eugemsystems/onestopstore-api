@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.2] — 2026-12-01
+
+### Added
+- Admin **Marketing Feedback** list: new **Comment** column showing the customer's comment right in the table, so there is no need to open each entry. Short comments show in full; long ones show the first part with a "more / less" toggle; entries with no comment (or only spaces) show a dash. Comments are HTML-escaped. The empty-state row now spans all columns. (`resources/views/admin/marketing-feedback/index.blade.php`)
+
 ## [v1.5.1] — 2026-12-01
 
 ### Fixed

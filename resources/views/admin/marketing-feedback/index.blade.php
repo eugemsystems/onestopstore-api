@@ -1,6 +1,13 @@
 @extends('admin.layout')
 
 @section('content')
+<style>
+    .fb-comment summary { list-style: none; cursor: pointer; }
+    .fb-comment summary::-webkit-details-marker { display: none; }
+    .fb-comment .fb-short, .fb-comment .fb-full { white-space: pre-line; }
+    .fb-comment details[open] .fb-short { display: none; }
+    .fb-comment details:not([open]) .fb-full { display: none; }
+</style>
 <div class="container-fluid">
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -150,6 +157,7 @@
                             <th>Country</th>
                             <th>Rating</th>
                             <th>Source</th>
+                            <th>Comment</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -197,6 +205,23 @@
                                 </span>
                             </td>
                             <td>{{ $item->source_label }}</td>
+                            <td class="fb-comment" style="min-width:220px;max-width:340px;">
+                                @php $comment = trim((string) $item->additional_comments); @endphp
+                                @if($comment !== '')
+                                    @if(mb_strlen($comment) > 120)
+                                        <details>
+                                            <summary>
+                                                <span class="fb-short"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ \Illuminate\Support\Str::limit($comment, 120) }} <span class="text-primary">more</span></span>
+                                                <span class="fb-full"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ $comment }} <span class="text-primary">less</span></span>
+                                            </summary>
+                                        </details>
+                                    @else
+                                        <span style="white-space:pre-line;"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ $comment }}</span>
+                                    @endif
+                                @else
+                                    <span class="text-muted">&mdash;</span>
+                                @endif
+                            </td>
                             <td>
                                 <button type="button"
                                         class="btn btn-sm btn-info"
@@ -218,7 +243,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="text-center py-4">
+                            <td colspan="8" class="text-center py-4">
                                 <p class="text-muted mb-0">No feedback found for the selected date range.</p>
                             </td>
                         </tr>
