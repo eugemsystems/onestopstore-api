@@ -55,9 +55,12 @@ class AIAnalyticsService
 
     private array $allowedTables;
 
-    public function __construct()
+    public function __construct(?string $provider = null)
     {
-        $this->provider     = strtolower(env('AI_PROVIDER', 'gemini'));
+        // Provider: an explicit one (connection test) > the one an admin saved on the page > AI_PROVIDER (via config).
+        // Never env() here: with `php artisan config:cache` env() returns null outside config files and the choice is lost.
+        $pick           = strtolower((string) ($provider ?: (ChatbotSettings::analyticsProvider() ?: config('services.ai_analytics.provider', 'gemini'))));
+        $this->provider     = isset(self::PROVIDERS[$pick]) ? $pick : 'gemini';
         $cfg                = config("services.ai_providers.{$this->provider}", []);
         $this->apiKey       = $cfg['key'] ?? '';
         $this->model        = $cfg['model'] ?? self::PROVIDERS[$this->provider]['default_model'] ?? '';
@@ -74,6 +77,62 @@ class AIAnalyticsService
     public function getActiveProvider(): string
     {
         return $this->provider;
+    }
+
+    /** @return array<string, array{name:string, key_set:bool, model:string}> */
+    public static function providerStatus(): array
+    {
+        $out = [];
+        foreach (self::PROVIDERS as $id => $p) {
+            $cfg = config("services.ai_providers.{$id}", []);
+            $out[$id] = ['name' => $p['name'], 'key_set' => !empty($cfg['key']), 'model' => $cfg['model'] ?? $p['default_model']];
+        }
+
+        return $out;
+    }
+
+    /** Tiny request to check the provider answers (admin "Test connection"). */
+    public function ping(): array
+    {
+        $started = microtime(true);
+        $r = $this->callAI('You are a connection test.', 'Reply with the single word OK.', 64);
+
+        return [
+            'ok' => (bool) ($r['success'] ?? false),
+            'provider' => $this->getProviderName(),
+            'model' => $this->model,
+            'latency_ms' => (int) round((microtime(true) - $started) * 1000),
+            'message' => ($r['success'] ?? false) ? 'Connected. The provider answered.' : (string) ($r['error'] ?? 'Unknown error'),
+        ];
+    }
+
+    /** One retry after a short pause when the provider is busy (429 / 5xx). */
+    private function sendWithRetry(\Closure $call): \Illuminate\Http\Client\Response
+    {
+        $res = $call();
+        if (in_array($res->status(), [429, 500, 502, 503, 504, 529], true)) {
+            sleep((int) min(5, max(1, (int) $res->header('retry-after') ?: 2)));
+            $res = $call();
+        }
+
+        return $res;
+    }
+
+    /** The provider's error plus a plain next step. */
+    private function explain(string $label, \Illuminate\Http\Client\Response $res): string
+    {
+        $msg = (string) ($res->json('error.message') ?? $res->body());
+        $low = strtolower($msg);
+        $hint = match (true) {
+            str_contains($low, 'credit balance') => 'The account has no API credit left: add credits in the provider console, or switch provider above.',
+            $res->status() === 401 || str_contains($low, 'api key not valid') || str_contains($low, 'invalid x-api-key') => 'The API key was rejected: check it in the server .env.',
+            $res->status() === 429 => 'The provider is rate limited or out of quota: try again in a minute, or switch provider above.',
+            $res->status() === 404 => 'The model name was not found: check the *_MODEL value in .env.',
+            $res->status() >= 500 => 'The provider is having problems: try again shortly.',
+            default => null,
+        };
+
+        return $label . ' error: ' . mb_substr($msg, 0, 300) . ($hint ? ' - ' . $hint : '');
     }
 
     public static function allProviders(): array
@@ -594,7 +653,7 @@ HTML;
     private function callAnthropic(string $system, string $userMessage, int $maxTokens): array
     {
         try {
-            $res = Http::timeout(60)
+            $res = $this->sendWithRetry(fn () => Http::timeout(60)
                 ->withHeaders([
                     'x-api-key'         => $this->apiKey,
                     'anthropic-version' => '2023-06-01',
@@ -605,10 +664,10 @@ HTML;
                     'max_tokens' => $maxTokens,
                     'system'     => $system,
                     'messages'   => [['role' => 'user', 'content' => $userMessage]],
-                ]);
+                ]));
 
             if (!$res->successful()) {
-                return ['success' => false, 'error' => 'Anthropic error: ' . ($res->json('error.message') ?? $res->body())];
+                return ['success' => false, 'error' => $this->explain('Anthropic', $res)];
             }
             return ['success' => true, 'content' => $res->json('content.0.text', '')];
         } catch (\Throwable $e) {
@@ -630,7 +689,7 @@ HTML;
                 $headers['X-Title']      = 'One Stop Store AI Analytics';
             }
 
-            $res = Http::timeout(60)
+            $res = $this->sendWithRetry(fn () => Http::timeout(60)
                 ->withHeaders($headers)
                 ->post($url, [
                     'model'      => $this->model,
@@ -639,10 +698,10 @@ HTML;
                         ['role' => 'system', 'content' => $system],
                         ['role' => 'user',   'content' => $userMessage],
                     ],
-                ]);
+                ]));
 
             if (!$res->successful()) {
-                return ['success' => false, 'error' => ucfirst($this->provider) . ' error: ' . ($res->json('error.message') ?? $res->body())];
+                return ['success' => false, 'error' => $this->explain(ucfirst($this->provider), $res)];
             }
             return ['success' => true, 'content' => $res->json('choices.0.message.content', '')];
         } catch (\Throwable $e) {
@@ -655,19 +714,35 @@ HTML;
     private function callGemini(string $system, string $userMessage, int $maxTokens): array
     {
         try {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent?key={$this->apiKey}";
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent";
 
-            $res = Http::timeout(60)
+            // Gemini 2.5 models "think" before answering and that thinking counts against maxOutputTokens. With the small
+            // budgets used here it could use up everything and leave an EMPTY answer ("could not generate a query" for every
+            // question). Cap the thinking and leave room for it.
+            $config = ['maxOutputTokens' => $maxTokens + 2048, 'temperature' => 0];
+            if (str_contains($this->model, '2.5')) {
+                $config['thinkingConfig'] = ['thinkingBudget' => 1024];
+            }
+
+            $res = $this->sendWithRetry(fn () => Http::timeout(90)
+                ->withHeaders(['x-goog-api-key' => $this->apiKey])
                 ->post($url, [
                     'system_instruction' => ['parts' => [['text' => $system]]],
                     'contents'           => [['role' => 'user', 'parts' => [['text' => $userMessage]]]],
-                    'generationConfig'   => ['maxOutputTokens' => $maxTokens],
-                ]);
+                    'generationConfig'   => $config,
+                ]));
 
             if (!$res->successful()) {
-                return ['success' => false, 'error' => 'Gemini error: ' . ($res->json('error.message') ?? $res->body())];
+                return ['success' => false, 'error' => $this->explain('Gemini', $res)];
             }
-            return ['success' => true, 'content' => $res->json('candidates.0.content.parts.0.text', '')];
+
+            $text = collect($res->json('candidates.0.content.parts', []))
+                ->filter(fn ($p) => isset($p['text']) && empty($p['thought']))->pluck('text')->implode('');
+            if (trim($text) === '') {
+                return ['success' => false, 'error' => 'Gemini returned an empty answer (finish reason: ' . ($res->json('candidates.0.finishReason') ?? 'unknown') . '). Please try again, or switch provider above.'];
+            }
+
+            return ['success' => true, 'content' => $text];
         } catch (\Throwable $e) {
             return ['success' => false, 'error' => 'Gemini connection error: ' . $e->getMessage()];
         }

@@ -88,6 +88,19 @@ class ChatbotSettings
         return $out;
     }
 
+    /** Provider an admin chose on the AI Analytics page, or null (then AI_PROVIDER decides). */
+    public static function analyticsProvider(): ?string
+    {
+        $v = self::read('analytics_provider');
+
+        return $v ? strtolower($v) : null;
+    }
+
+    public static function saveAnalyticsProvider(string $provider): void
+    {
+        self::write('analytics_provider', strtolower($provider));
+    }
+
     /** When the active provider is busy / out of quota, carry on with the other one (if it has a key). Off by default. */
     public static function fallbackEnabled(): bool
     {

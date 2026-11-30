@@ -76,6 +76,12 @@ return [
         ],
     ],
 
+    // AI Analytics: which provider it starts with (AI_PROVIDER). An admin can switch it on the page (saved in the database).
+    // Read through config() so it still works after `php artisan config:cache`.
+    'ai_analytics' => [
+        'provider' => env('AI_PROVIDER', 'gemini'),
+    ],
+
     // Admin chatbot (Ask Raines) - always uses Anthropic Claude via ANTHROPIC_API_KEY above
     'admin_chatbot' => [
         // Which provider the chatbot starts with when nothing is saved: 'gemini' or 'anthropic'.

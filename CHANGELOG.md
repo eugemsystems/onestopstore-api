@@ -11,6 +11,17 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.3] — 2026-12-01
+
+### Fixed
+- **AI Analytics** (`/admin/ai-analytics`) failing for every question. Causes fixed:
+  - The provider was read with `env('AI_PROVIDER')` inside the service, which returns nothing after `php artisan config:cache`, so the page silently fell back to Gemini (often with no key) whatever `.env` said. It now comes from `config('services.ai_analytics.provider')`.
+  - Gemini 2.5 "thinking" counted against the small 600-token budget of the query-writing step and could leave an EMPTY answer ("Could not generate a query"). Thinking is now capped and the budget has headroom; an empty Gemini answer is reported as such.
+  - A failure (no credit, bad key, quota) was cached for 10 minutes, so the question kept failing after the cause was fixed. Only successful answers are cached now (per provider).
+  - Provider errors now include a plain next step (no credit, key rejected, rate limit, wrong model) and a busy provider (429/5xx) is retried once. The request time limit is raised for the two-step AI call.
+### Added
+- AI provider **switch and Test connection** on the AI Analytics page (admin only): choose Gemini / Claude / Groq / OpenRouter (shows which have a key); saved in the database (`chatbot_settings`, same migration as the chatbot) and used by everyone; `AI_PROVIDER` is only the starting default. (`AIAnalyticsService`, `AIAnalyticsController`, `ChatbotSettings`, `config/services.php`, `routes/web.php`, `admin/ai-analytics/index.blade.php`)
+
 ## [v1.5.2] — 2026-12-01
 
 ### Added

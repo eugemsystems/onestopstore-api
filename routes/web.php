@@ -363,6 +363,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('ai-analytics')->name('ai-analytics.')->middleware('role:admin')->group(function () {
             Route::get('/',             [\App\Http\Controllers\Admin\AIAnalyticsController::class, 'index'])->name('index');
             Route::post('/query',       [\App\Http\Controllers\Admin\AIAnalyticsController::class, 'query'])->name('query');
+            Route::post('/provider',    [\App\Http\Controllers\Admin\AIAnalyticsController::class, 'saveProvider'])->name('provider');
+            Route::post('/test',        [\App\Http\Controllers\Admin\AIAnalyticsController::class, 'testConnection'])->name('test');
             Route::get('/clear-history',[\App\Http\Controllers\Admin\AIAnalyticsController::class, 'clearHistory'])->name('clear-history');
         });
 

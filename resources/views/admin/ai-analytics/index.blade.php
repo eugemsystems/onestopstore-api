@@ -74,12 +74,34 @@
             </span>
         </h1>
         <p>Ask any question about your business data in plain English — the AI reads your live database and generates a full visual report.</p>
-        <p style="margin-top:4px;font-size:12px;color:#9ca3af;">
-            Switch provider via <code style="background:#f3f4f6;padding:1px 5px;border-radius:3px;">AI_PROVIDER</code> in <code style="background:#f3f4f6;padding:1px 5px;border-radius:3px;">.env</code>:
-            @foreach(\App\Services\AIAnalyticsService::allProviders() as $key => $p)
-                <strong style="{{ $service->getActiveProvider() === $key ? 'color:#6d28d9;' : 'color:#9ca3af;' }}">{{ $key }}</strong>{{ !$loop->last ? ' · ' : '' }}
-            @endforeach
-        </p>
+        <form method="POST" action="{{ route('admin.ai-analytics.provider') }}" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;">
+            @csrf
+            <span style="color:#6b7280;">AI provider:</span>
+            <select name="provider" id="ai-provider" style="padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:12px;">
+                @foreach(\App\Services\AIAnalyticsService::providerStatus() as $key => $p)
+                    <option value="{{ $key }}" {{ $service->getActiveProvider() === $key ? 'selected' : '' }}>{{ $p['name'] }} &middot; {{ $p['model'] }}{{ $p['key_set'] ? '' : ' (no key)' }}</option>
+                @endforeach
+            </select>
+            <button type="submit" style="padding:4px 12px;border:0;border-radius:6px;background:#6366f1;color:#fff;font-size:12px;cursor:pointer;">Save</button>
+            <button type="button" id="ai-test" style="padding:4px 12px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#374151;font-size:12px;cursor:pointer;">Test connection</button>
+            <span id="ai-test-result" style="font-size:12px;"></span>
+        </form>
+        @if(session('provider_saved'))
+            <div style="margin-top:6px;font-size:12px;color:#059669;">&#10003; {{ session('provider_saved') }}</div>
+        @endif
+        <script>
+            document.getElementById('ai-test').addEventListener('click', async function () {
+                const out = document.getElementById('ai-test-result'), btn = this;
+                btn.disabled = true; out.style.color = '#6b7280'; out.textContent = 'Testing\u2026';
+                try {
+                    const res = await fetch(@json(route('admin.ai-analytics.test')), {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify({provider: document.getElementById('ai-provider').value})});
+                    const d = await res.json();
+                    out.style.color = d.ok ? '#059669' : '#dc2626';
+                    out.textContent = (d.ok ? '\u2713 ' : '\u2717 ') + d.provider + ' (' + d.model + ', ' + d.latency_ms + ' ms): ' + d.message;
+                } catch (e) { out.style.color = '#dc2626'; out.textContent = 'The test could not be run.'; }
+                btn.disabled = false;
+            });
+        </script>
     </div>
 
     {{-- Flash error --}}
