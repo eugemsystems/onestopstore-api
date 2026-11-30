@@ -269,7 +269,7 @@ class ProductController extends Controller
         }
 
         if (isset($request->min) && isset($request->max)) {
-            $product = $product->whereBetween('sale_price', [$request->min, $request->max]);
+            $product = $product->whereRaw($this->effectivePriceSql() . ' BETWEEN ? AND ?', [(float) $request->min, (float) $request->max]);
         }
 
         // Filter for products on sale
@@ -348,13 +348,13 @@ class ProductController extends Controller
                 case 'LOW_TO_HIGH':
                 case 'PRICE_LOW_TO_HIGH':
                 case 'LOW-HIGH':
-                    $product = $product->orderBy('sale_price', 'asc');
+                    $product = $product->orderByRaw($this->effectivePriceSql() . ' ASC')->orderBy('id', 'asc');
                     break;
 
                 case 'HIGH_TO_LOW':
                 case 'PRICE_HIGH_TO_LOW':
                 case 'HIGH-LOW':
-                    $product = $product->orderBy('sale_price', 'desc');
+                    $product = $product->orderByRaw($this->effectivePriceSql() . ' DESC')->orderBy('id', 'asc');
                     break;
 
                 // Alphabetical sorts
@@ -372,13 +372,21 @@ class ProductController extends Controller
                 case 'ASCENDING':
                 case 'ASC':
                     $column = (isset($request->field) && trim((string) $request->field) !== '') ? $request->field : 'id';
-                    $product = $product->orderBy($column, 'asc');
+                    if (in_array($column, ['price', 'sale_price'], true)) {
+                        $product = $product->orderByRaw($this->effectivePriceSql() . ' ASC')->orderBy('id', 'asc');
+                    } else {
+                        $product = $product->orderBy($column, 'asc');
+                    }
                     break;
 
                 case 'DESCENDING':
                 case 'DESC':
                     $column = (isset($request->field) && trim((string) $request->field) !== '') ? $request->field : 'id';
-                    $product = $product->orderBy($column, 'desc');
+                    if (in_array($column, ['price', 'sale_price'], true)) {
+                        $product = $product->orderByRaw($this->effectivePriceSql() . ' DESC')->orderBy('id', 'asc');
+                    } else {
+                        $product = $product->orderBy($column, 'desc');
+                    }
                     break;
 
                 // Discount
@@ -463,11 +471,11 @@ class ProductController extends Controller
                         // Range format: "100-200" or "0-100"
                         $min = (float) $values[0];
                         $max = (float) $values[1];
-                        $query->orWhereBetween('sale_price', [$min, $max]);
+                        $query->orWhereRaw($this->effectivePriceSql() . ' BETWEEN ? AND ?', [$min, $max]);
                     } elseif (count($values) == 1) {
                         // Single value - should not happen with new format, but handle for safety
                         $value = (float) $values[0];
-                        $query->orWhere('sale_price', '>=', $value);
+                        $query->orWhereRaw($this->effectivePriceSql() . ' >= ?', [$value]);
                     }
                 }
             });
@@ -1142,6 +1150,18 @@ class ProductController extends Controller
     {
         $ver = (int) Cache::get('products_cache_version', 1);
         Cache::put('products_cache_version', $ver + 1, now()->addDays(365));
+    }
+
+    /**
+     * SQL for the price a customer actually pays: sale_price while a sale is active
+     * (enabled and 0 < sale_price < price; start/end dates are varchar columns, so not compared in SQL), else the regular price.
+     * Sorting/filtering by the raw sale_price column is wrong: it is NULL for products not on
+     * sale, and ignored by the storefront when the sale is disabled or expired.
+     */
+    private function effectivePriceSql(): string
+    {
+        return "(CASE WHEN is_sale_enable = 1 AND sale_price > 0 AND sale_price < price"
+            . " THEN sale_price ELSE price END)";
     }
 
     private function makeProductListCacheKey(Request $request): string

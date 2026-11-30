@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.3.1] — 2026-11-30
+
+### Fixed
+- Products list (DB path): price filters and price sorting now use the price a customer actually pays (the sale price while a sale is enabled and lower than the price, otherwise the regular price) instead of the raw `sale_price` column, which is NULL for products not on sale and ignored by the storefront when a sale is disabled. Applies to the min/max filter, the price range filter, LOW_TO_HIGH / HIGH_TO_LOW sorts and ascending/descending sorts on `price`/`sale_price`; ties are broken by id. (`app/Http/Controllers/ProductController.php`)
+
 ## [v1.3.0] — 2026-11-30
 
 ### Added
