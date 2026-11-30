@@ -102,7 +102,7 @@
                     <button type="submit" class="btn btn-primary flex-grow-1">
                         <i class="bi bi-funnel-fill me-1"></i>Apply
                     </button>
-                    @if(request()->hasAny(['search', 'start_date', 'end_date', 'branch']) || !empty(request('city')))
+                    @if(request()->hasAny(['search', 'start_date', 'end_date', 'branch', 'currency']) || !empty(request('city')) || !empty(request('item_status')))
                     <a href="{{ route('admin.orders.index', ['status' => request('status')]) }}"
                        class="btn btn-outline-secondary" title="Clear all filters">
                         <i class="bi bi-x-lg"></i>
@@ -111,6 +111,45 @@
                 </div>
             </div>
 
+            {{-- Row 1.5: Export-only filters (product status, region currency) + Export --}}
+            <div class="row g-2 mb-2">
+                <div class="col-md-5">
+                    <div class="filter-city-select-wrap">
+                        <select name="item_status[]" id="itemStatusFilter" multiple placeholder="Filter by product status…">
+                            @foreach($itemStatuses as $itemStatus)
+                                <option value="{{ $itemStatus }}" {{ in_array($itemStatus, (array) request('item_status', [])) ? 'selected' : '' }}>
+                                    {{ ucfirst($itemStatus) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="filter-input-group">
+                        <span class="filter-icon"><i class="bi bi-cash-coin"></i></span>
+                        <select name="currency" id="currencyFilter" class="filter-select">
+                            <option value="">All Regions</option>
+                            @foreach($currencies as $code)
+                                <option value="{{ $code }}" {{ request('currency') === $code ? 'selected' : '' }}>{{ $code }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" formaction="{{ route('admin.orders.export') }}" class="btn btn-outline-primary w-100"
+                            title="Export the orders/products matching the filters above to Excel">
+                        <i class="bi bi-download me-1"></i>Export
+                    </button>
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-8">
+                    <small class="text-muted">
+                        Region (currency) excludes products restricted to another region: ZMW keeps Zambia-only + unrestricted,
+                        ZAR keeps South-Africa-only + unrestricted, other currencies keep Zimbabwe-only + unrestricted.
+                    </small>
+                </div>
+            </div>
             {{-- Row 2: City multi-select --}}
             <div class="row g-2">
                 <div class="col-12">
@@ -726,6 +765,15 @@
         $('#cityMultiFilter').select2({
             theme: 'bootstrap-5',
             placeholder: 'Filter by city…',
+            allowClear: true,
+            closeOnSelect: false,
+            width: '100%',
+        });
+
+        // Same pattern for the (export-only) product status multi-select
+        $('#itemStatusFilter').select2({
+            theme: 'bootstrap-5',
+            placeholder: 'Filter by product status…',
             allowClear: true,
             closeOnSelect: false,
             width: '100%',

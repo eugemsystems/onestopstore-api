@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\OrderProductsExport;
 use App\Http\Controllers\Controller;
+use App\Models\Currency;
 use App\Models\Order;
 use App\Models\OrderStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AdminOrderController extends Controller
 {
@@ -24,6 +27,7 @@ class AdminOrderController extends Controller
             $permissionMap = [
                 'index' => 'order.index',
                 'show' => 'order.index',
+                'export' => 'order.index',
                 'create' => 'order.create',
                 'store' => 'order.create',
                 'searchUsers' => 'user.create',
@@ -170,7 +174,35 @@ class AdminOrderController extends Controller
 
         $totalCount = Order::whereNull('parent_id')->count();
 
-        return view('admin.orders.index', compact('orders', 'statuses', 'statusCounts', 'totalCount', 'branchMap', 'cities'));
+        // Distinct item_status values actually present on order_products, for the
+        // export filter dropdown - this column is free-text, not a managed enum.
+        $itemStatuses = DB::table('order_products')
+            ->whereNull('deleted_at')
+            ->whereNotNull('item_status')
+            ->distinct()
+            ->orderBy('item_status')
+            ->pluck('item_status');
+
+        $currencies = Currency::where('status', 1)->orderBy('code')->pluck('code');
+
+        return view('admin.orders.index', compact('orders', 'statuses', 'statusCounts', 'totalCount', 'branchMap', 'cities', 'itemStatuses', 'currencies'));
+    }
+
+    /**
+     * Export order line items (one row per product per order) to Excel.
+     * Honours the same filters as the list page (status/search/date/branch/city)
+     * plus item_status (multi-select, line-item level only) and currency
+     * (filters by product region - see RegionCurrencyFilter).
+     */
+    public function export(Request $request)
+    {
+        $filters = $request->only(['status', 'item_status', 'search', 'start_date', 'end_date', 'branch', 'city', 'currency']);
+        $filters['order_status_id'] = $filters['status'] ?? null;
+        unset($filters['status']);
+
+        $filename = 'order-products-' . now()->format('Y-m-d-His') . '.xlsx';
+
+        return Excel::download(new OrderProductsExport($filters), $filename);
     }
 
     /**

@@ -207,6 +207,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Orders
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/export', [AdminOrderController::class, 'export'])->name('orders.export');
         Route::get('/orders/get-it-tomorrow', [AdminOrderController::class, 'getItTomorrow'])->name('orders.get-it-tomorrow');
         Route::get('/orders/same-day-delivery', [AdminOrderController::class, 'sameDayDelivery'])->name('orders.same-day-delivery');
         Route::get('/orders/corporate', [AdminOrderController::class, 'corporateOrders'])->name('orders.corporate');

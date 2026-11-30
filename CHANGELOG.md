@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.3.0] — 2026-11-30
+
+### Added
+- Admin **Orders → Export** (ported from Raines): downloads an Excel file with one row per order line item (order number, product name, SKU, price, order-product status, order date, order status, Zambia/Zimbabwe/SA-only flags). It honours the list filters (status, search, dates, branch, city) plus new export filters: product status (multi-select) and region/currency. The sheet has an Excel AutoFilter on the header row. Uses the existing `order.index` permission. (`app/Exports/OrderProductsExport.php`, `AdminOrderController::export`, route `admin.orders.export`, `resources/views/admin/orders/index.blade.php`)
+
 ## [v1.2.0] — 2026-11-26
 
 ### Added
