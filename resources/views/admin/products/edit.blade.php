@@ -2215,7 +2215,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // ── Delivery Options repeater ────────────────────────────────────────────────
 (function () {
     const DEFAULT_LABELS = ['Fastest Delivery', 'Best Price'];
-    const DEFAULT_DELIVERY_TEXTS = ['Get it Today In Harare 7am - 7pm', '5-10 Work Days'];
+    const DEFAULT_DELIVERY_TEXTS = ['Get it Today In Harare 7am - 7pm', 'Ships in 5 - 10 work days'];
     @php
         $deliveryOptionsForJs = $product->allDeliveryOptions->map(function ($o) {
             return [

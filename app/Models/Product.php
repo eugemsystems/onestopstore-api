@@ -658,7 +658,7 @@ class Product extends Model implements HasMedia
         return $this->hasMany(ProductDeliveryOption::class, 'product_id')
             ->where('status', 1)
             ->whereNull('deleted_at')
-            ->orderBy('sort_order')->orderBy('id');
+            ->orderByRaw('delivery_days ASC NULLS LAST')->orderBy('sort_order')->orderBy('id');
     }
 
     /** All options incl. inactive (admin). */
@@ -666,7 +666,7 @@ class Product extends Model implements HasMedia
     {
         return $this->hasMany(ProductDeliveryOption::class, 'product_id')
             ->whereNull('deleted_at')
-            ->orderBy('sort_order')->orderBy('id');
+            ->orderByRaw('delivery_days ASC NULLS LAST')->orderBy('sort_order')->orderBy('id');
     }
 
     /**
