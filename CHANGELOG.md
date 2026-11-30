@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.4] — 2026-12-01
+
+### Changed
+- Marketing feedback list: Date, Country and Source are merged into one column, and the customer comment shows inside the existing Customer column (no extra column); long comments show a short preview and the "more" link expands the full text, "less" collapses it. `resources/views/admin/marketing-feedback/index.blade.php`
+
 ## [v1.5.3] — 2026-12-01
 
 ### Fixed

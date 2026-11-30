@@ -151,20 +151,28 @@
                 <table class="table table-hover">
                     <thead>
                         <tr>
-                            <th>Date</th>
+                            <th>Date / Country / Source</th>
                             <th>Order #</th>
                             <th>Customer</th>
-                            <th>Country</th>
                             <th>Rating</th>
-                            <th>Source</th>
-                            <th>Comment</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($feedback as $item)
                         <tr>
-                            <td>{{ $item->created_at->format('M d, Y H:i') }}</td>
+                            <td>
+                                <div>{{ $item->created_at->format('M d, Y H:i') }}</div>
+                                <div class="mt-1">
+                                    @if($item->country_name && $item->country_code)
+                                        <span class="badge bg-info"><i class="bi bi-flag-fill"></i> {{ $item->country_code }}</span>
+                                        <small>{{ $item->country_name }}</small>
+                                    @else
+                                        <span class="text-muted">Unknown</span>
+                                    @endif
+                                </div>
+                                <small class="text-muted">{{ $item->source_label }}</small>
+                            </td>
                             <td>
                                 @if($item->order)
                                     <a href="{{ route('admin.orders.show', $item->order->order_number) }}">
@@ -178,16 +186,15 @@
                                 {{ $item->user_name ?? $item->user?->name ?? 'Guest' }}
                                 <br>
                                 <small class="text-muted">{{ $item->user_email ?? $item->user?->email }}</small>
-                            </td>
-                            <td>
-                                @if($item->country_name && $item->country_code)
-                                    <span class="badge bg-info">
-                                        <i class="bi bi-flag-fill"></i> {{ $item->country_code }}
-                                    </span>
-                                    <br>
-                                    <small>{{ $item->country_name }}</small>
-                                @else
-                                    <span class="text-muted">Unknown</span>
+                                @php $comment = trim((string) $item->additional_comments); @endphp
+                                @if($comment !== '')
+                                    <div class="fb-comment mt-2 p-2 rounded bg-light border" style="max-width:340px;font-size:.85rem;">
+                                        @if(mb_strlen($comment) > 120)
+                                            <span class="fb-text" style="white-space:pre-line;"><i class="bi bi-chat-left-text text-primary me-1"></i><span class="fb-body" data-full="{{ $comment }}" data-short="{{ \Illuminate\Support\Str::limit($comment, 120) }}">{{ \Illuminate\Support\Str::limit($comment, 120) }}</span> <a href="#" class="fb-toggle text-primary" onclick="var b=this.previousElementSibling,o=this.dataset.open==='1';b.textContent=o?b.dataset.short:b.dataset.full;this.textContent=o?'more':'less';this.dataset.open=o?'0':'1';return false;">more</a></span>
+                                        @else
+                                            <span style="white-space:pre-line;"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ $comment }}</span>
+                                        @endif
+                                    </div>
                                 @endif
                             </td>
                             <td>
@@ -203,24 +210,6 @@
                                 <span class="badge {{ $badgeClass }}">
                                     {{ $item->rating_label }}
                                 </span>
-                            </td>
-                            <td>{{ $item->source_label }}</td>
-                            <td class="fb-comment" style="min-width:220px;max-width:340px;">
-                                @php $comment = trim((string) $item->additional_comments); @endphp
-                                @if($comment !== '')
-                                    @if(mb_strlen($comment) > 120)
-                                        <details>
-                                            <summary>
-                                                <span class="fb-short"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ \Illuminate\Support\Str::limit($comment, 120) }} <span class="text-primary">more</span></span>
-                                                <span class="fb-full"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ $comment }} <span class="text-primary">less</span></span>
-                                            </summary>
-                                        </details>
-                                    @else
-                                        <span style="white-space:pre-line;"><i class="bi bi-chat-left-text text-primary me-1"></i>{{ $comment }}</span>
-                                    @endif
-                                @else
-                                    <span class="text-muted">&mdash;</span>
-                                @endif
                             </td>
                             <td>
                                 <button type="button"
@@ -243,7 +232,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4">
+                            <td colspan="5" class="text-center py-4">
                                 <p class="text-muted mb-0">No feedback found for the selected date range.</p>
                             </td>
                         </tr>
