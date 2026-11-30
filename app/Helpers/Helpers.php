@@ -129,10 +129,24 @@ class Helpers
 
   public static function getCoupon($data)
   {
-    return Coupon::where([['code', 'LIKE', '%'.$data.'%'],['status', true]])
-	  ->orWhere('id', 'LIKE', '%'.$data.'%')
+    // Exact (case-insensitive) code match among active coupons. It used to be a LIKE '%...%' search,
+    // so a few letters of a code (or a number matching an id) could pick up a different coupon.
+    $code = trim((string) $data);
+
+    $coupon = Coupon::whereRaw('LOWER(code) = ?', [strtolower($code)])
+      ->where('status', true)
       ->with(['products', 'exclude_products'])
-	  ->first();
+      ->first();
+
+    // Kept for clients that send the coupon id instead of the code
+    if (!$coupon && ctype_digit($code)) {
+      $coupon = Coupon::where('id', (int) $code)
+        ->where('status', true)
+        ->with(['products', 'exclude_products'])
+        ->first();
+    }
+
+    return $coupon;
   }
 
   public static function getDefaultCurrencySymbol()

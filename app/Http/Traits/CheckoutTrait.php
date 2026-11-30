@@ -261,6 +261,7 @@ trait CheckoutTrait
                                     $shippingTotal = 0;
                             }
 
+                            $perProductDiscount = $this->capCouponDiscount($coupon, $perProductDiscount, array_sum($couponTotalDiscount));
                             $couponTotalDiscount[] = $perProductDiscount;
                             $subTotal = $subTotal - $perProductDiscount;
                         }
@@ -522,6 +523,7 @@ trait CheckoutTrait
                   $shippingTotal = 0;
               }
 
+              $perProductDiscount = $this->capCouponDiscount($coupon, $perProductDiscount, array_sum($couponTotalDiscount));
               $couponTotalDiscount[] = $perProductDiscount;
               $subTotal = $subTotal - $perProductDiscount;
             }

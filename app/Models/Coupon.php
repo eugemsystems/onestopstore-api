@@ -25,6 +25,7 @@ class Coupon extends Model
         'used',
         'type',
         'amount',
+        'max_discount',
         'status',
         'content',
         'end_date',
@@ -40,6 +41,7 @@ class Coupon extends Model
     ];
 
     protected $casts = [
+        'max_discount' => 'float',
         'min_spend' => 'integer',
         'usage_per_customer' => 'integer',
         'is_expired' => 'integer',

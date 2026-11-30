@@ -11,6 +11,18 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.4.0] — 2026-11-30
+
+### Added
+- Admin **Customers → Coupons** page (list with search / state filter / stats, create, edit, activate-deactivate, delete). A coupon has: code, title, percentage or fixed discount, **maximum discount per order** (e.g. `COMIC` = 5% off, never more than $100), minimum spend, start and end date, total uses, uses per customer, and either all products (with optional exclusions) or specific products. New column `coupons.max_discount` (migration `2026_11_30_000001_...` - run `php artisan migrate`). Uses the existing `coupon.index/create/edit/destroy` permissions. (`AdminCouponController.php`, `resources/views/admin/coupons/*`, `routes/web.php`, `admin/layout.blade.php`, `Coupon.php`)
+- Checkout: the cap is applied to the coupon's TOTAL discount across all cart lines (both cost calculators), so taxes and line totals stay consistent. (`app/Http/Traits/CheckoutTrait.php`, `CouponTrait::capCouponDiscount`)
+
+### Fixed
+- Coupon lookup was a `LIKE '%text%'` search on code and id, so part of a code, or a number matching a coupon id, could apply a different coupon. It is now an exact, case-insensitive code match (a purely numeric value still falls back to an exact id for older clients). Unknown codes now return "This coupon code is not valid." instead of an error. (`Helpers::getCoupon`, `CouponTrait`)
+- Per-customer coupon limit never worked (arguments to `getCountUsedPerConsumer` were swapped) and was skipped entirely when total uses were unlimited. Fixed. (`CouponTrait`)
+- Coupons with only a start date or only an end date were always treated as expired; date windows are now open-ended correctly and the end date is inclusive. (`CouponTrait::isOptimumDate`)
+- Coupon usage: `used` is now incremented per order, and the remaining-uses counter is no longer decremented for unlimited coupons. (`CouponTrait::updateCouponUsage`)
+
 ## [v1.3.1] — 2026-11-30
 
 ### Fixed

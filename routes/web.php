@@ -580,6 +580,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/reorder', [\App\Http\Controllers\Admin\AdminCategoryController::class, 'reorder'])->name('reorder');
         });
 
+        // Coupons (Customers > Coupons)
+        Route::prefix('coupons')->name('coupons.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AdminCouponController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\AdminCouponController::class, 'create'])->name('create');
+            Route::get('/search-products', [\App\Http\Controllers\Admin\AdminCouponController::class, 'searchProducts'])->name('search-products');
+            Route::post('/', [\App\Http\Controllers\Admin\AdminCouponController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [\App\Http\Controllers\Admin\AdminCouponController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\AdminCouponController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle', [\App\Http\Controllers\Admin\AdminCouponController::class, 'toggle'])->name('toggle');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\AdminCouponController::class, 'destroy'])->name('destroy');
+        });
+
         // Attributes Management
         Route::prefix('attributes')->name('attributes.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\AdminAttributeController::class, 'index'])->name('index');

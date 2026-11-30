@@ -1102,7 +1102,7 @@
                         </div>
 
                         {{-- Customers --}}
-                        <div class="rail-item has-flyout {{ request()->routeIs('admin.layby.*','admin.membership-cards.*','admin.wallet.*','admin.points.*','admin.vouchers.*','admin.refunds.*','admin.returns.*') ? 'rail-active' : '' }}">
+                        <div class="rail-item has-flyout {{ request()->routeIs('admin.layby.*','admin.membership-cards.*','admin.wallet.*','admin.points.*','admin.vouchers.*','admin.coupons.*','admin.refunds.*','admin.returns.*') ? 'rail-active' : '' }}">
                             <div class="rail-link">
                                 <i class="bi bi-people-fill"></i>
                                 <span class="rail-label">Customers</span>
@@ -1117,6 +1117,7 @@
                                 <a class="flyout-link {{ request()->routeIs('admin.wallet.list') ? 'flyout-active' : '' }}" href="{{ route('admin.wallet.list') }}"><i class="bi bi-list-ul"></i> All Wallets</a>
                                 @endcan
                                 @can('point.index')<a class="flyout-link {{ request()->routeIs('admin.points.*') ? 'flyout-active' : '' }}" href="{{ route('admin.points.index') }}"><i class="bi bi-coin"></i> Points</a>@endcan
+                                @can('coupon.index')<a class="flyout-link {{ request()->routeIs('admin.coupons.*') ? 'flyout-active' : '' }}" href="{{ route('admin.coupons.index') }}"><i class="bi bi-ticket-perforated"></i> Coupons</a>@endcan
                                 @can('vouchers.index')<a class="flyout-link {{ request()->routeIs('admin.vouchers.*') ? 'flyout-active' : '' }}" href="{{ route('admin.vouchers.index') }}"><i class="bi bi-gift"></i> Gift Vouchers</a>@endcan
                                 @can('refund.index')<a class="flyout-link {{ request()->routeIs('admin.refunds.*') ? 'flyout-active' : '' }}" href="{{ route('admin.refunds.index') }}"><i class="bi bi-arrow-counterclockwise"></i> Refunds @if($pendingRefundsCount > 0)<span class="notification-badge">{{ $pendingRefundsCount }}</span>@endif</a>@endcan
                                 @can('return.index')<a class="flyout-link {{ request()->routeIs('admin.returns.*') ? 'flyout-active' : '' }}" href="{{ route('admin.returns.index') }}"><i class="bi bi-box-arrow-in-left"></i> Returns @if($pendingReturnsCount > 0)<span class="notification-badge">{{ $pendingReturnsCount }}</span>@endif</a>@endcan
