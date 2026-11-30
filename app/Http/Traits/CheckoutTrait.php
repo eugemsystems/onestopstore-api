@@ -355,7 +355,11 @@ trait CheckoutTrait
                     'tax_total' => $this->formatDecimal(array_sum($_tax_total)),
                     'shipping_total' => $this->formatDecimal(array_sum($_shipping_total)),
                     'fast_shipping_total' => $this->formatDecimal(array_sum($_fast_shipping_total)),
-                    'sub_total' => $this->formatDecimal(array_sum($_total)),
+                    // sub_total is the amount BEFORE the coupon (every reader - Order::summary, rePayment, PayFast,
+                    // order placement - subtracts coupon_total_discount from it exactly once). The per-line
+                    // $_total values are already net of the coupon, so add it back here. Without this the
+                    // coupon was taken off twice and a capped coupon gave double the maximum.
+                    'sub_total' => $this->formatDecimal(array_sum($_total) + array_sum($couponTotalDiscount)),
                     'total' => $this->formatDecimal(array_sum($_tax_total) + array_sum($_shipping_total) + array_sum($_fast_shipping_total) + array_sum($_total)),
                     'convert_point_amount' => $this->formatDecimal($convert_point_amount),
                     'convert_wallet_balance' => $this->formatDecimal($convert_wallet_balance),
@@ -377,8 +381,9 @@ trait CheckoutTrait
                 $walletBalance = abs($convert_wallet_balance);
             }
 
-            $subTotal = array_sum($filtered_sub_Total);
             $couponDiscount = array_sum($couponTotalDiscount);
+            // Amount before the coupon (line totals are net of it); the coupon is subtracted once below
+            $subTotal = array_sum($filtered_sub_Total) + $couponDiscount;
 
             // If an admin-provided tax_total override exists (e.g. from the Apply Tax checkbox on the
             // POS create-order form), use it when it exceeds the DB-computed tax. Products might not

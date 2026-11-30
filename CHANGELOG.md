@@ -11,6 +11,11 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.4.1] — 2026-11-30
+
+### Fixed
+- Coupons were discounting TWICE in the checkout total and the saved order total: the calculator reported `sub_total` already net of the coupon, while order placement, `Order::summary`, repayment and the PayFast fallback all subtract `coupon_total_discount` from it again. So a 10% coupon gave about 20% off, and a capped coupon (e.g. 5% up to $100) gave $200 off while the discount line said $100. `sub_total` is now the amount before the coupon, so `sub_total - coupon_total_discount + tax + shipping = total` and the discount is taken off once. A discount above the coupon's maximum is reduced to the maximum (never removed). Only coupon orders are affected; per-line `order_products.subtotal` is unchanged. (`app/Http/Traits/CheckoutTrait.php`)
+
 ## [v1.4.0] — 2026-11-30
 
 ### Added
