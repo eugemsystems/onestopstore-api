@@ -11,6 +11,14 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.1] — 2026-12-01
+
+### Fixed
+- `GET /api/category` (and `index_optimized`) returned `category_image: null` for EVERY category, even ones with an image or a fresh admin upload: the query selected `category_image_id` but the image relation joins on `category_image_uuid`, which was not selected (same for `category_icon_uuid`). Both are now selected; the response cache key changed (`categories_page_v2_`) so responses cached without images are not served for the next 10 minutes. (`app/Http/Controllers/CategoryController.php`)
+- An image record with no file behind it (empty `file_name`, URL ending in `/auction-files/`) is now returned as `null` instead of a dead link. (`CategoryController::hasUsableFile`)
+- Admin category image upload: a failed disk write (`store()` returns `false` silently) was saved as an empty image record and reported as success. It now creates the folder, checks the file really exists, refuses interrupted uploads, and shows a clear error ("The image could not be saved on the server. Check that storage/app/public is writable by the web server...") without saving anything. (`AdminCategoryController::storeCategoryImage`)
+- Existing broken records can be found with: `select c.id, c.name from categories c join attachments a on a.uuid = c.category_image_uuid where a.file_name = '' or a.file_name is null;` - re-upload the image for those categories.
+
 ## [v1.5.0] — 2026-11-30
 
 ### Added

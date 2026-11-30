@@ -8,6 +8,7 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AdminCategoryController extends BaseAdminController
@@ -280,7 +281,24 @@ class AdminCategoryController extends BaseAdminController
      */
     private function storeCategoryImage($file, $category): Attachment
     {
+        if (!$file->isValid()) {
+            throw new \RuntimeException('The image upload did not complete (' . $file->getErrorMessage() . '). Try a smaller image.');
+        }
+
+        $disk = Storage::disk('public');
+        try {
+            $disk->makeDirectory('category-images');
+        } catch (\Throwable) {
+            // reported below if the save then fails
+        }
+
         $path = $file->store('category-images', 'public');
+        // store() returns false (no exception) when the disk write fails, e.g. a folder the web server cannot write to
+        if (!$path || !$disk->exists($path)) {
+            Log::error('Category image could not be saved', ['category_id' => $category->id, 'root' => $disk->path('')]);
+            throw new \RuntimeException('The image could not be saved on the server. Check that storage/app/public is writable by the web server, then try again.');
+        }
+
         $url = rtrim(config('app.url'), '/') . '/api/auction-files/' . $path;
 
         // Attachment has $incrementing = false, so the id is set explicitly.

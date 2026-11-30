@@ -55,40 +55,64 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         $version = $this->getCategoriesCacheVersion();
-        $keyBase = 'categories_page_' . ($request->paginate ?? 25) . '_filters_' . md5(json_encode($request->all()));
+        $keyBase = 'categories_page_v2_' . ($request->paginate ?? 25) . '_filters_' . md5(json_encode($request->all()));
         $cacheKey = $keyBase . ':v' . $version;
 
         return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($request) {
             $categories = $this->repository
                 ->whereNull('parent_id')
-                ->select(['id', 'name', 'slug', 'category_image_id', 'category_icon_id', 'status', 'sort_order', 'parent_id', 'type', 'commission_rate'])
+                ->select(['id', 'name', 'slug', 'category_image_id', 'category_image_uuid', 'category_icon_id', 'category_icon_uuid', 'status', 'sort_order', 'parent_id', 'type', 'commission_rate'])
                 ->with(['subcategories:id,name,slug,parent_id,sort_order']);
             $categories = $this->filter($categories, $request);
 
             // Default ordering by sort_order; allow override via orderby param (asc/desc)
             $sortDirection = in_array($request->orderby, ['asc', 'desc']) ? $request->orderby : 'asc';
-            return $categories->orderBy('sort_order', $sortDirection)->paginate($request->paginate ?? 25)->toArray();
+            $page = $categories->orderBy('sort_order', $sortDirection)->paginate($request->paginate ?? 25)->toArray();
+            // an image record with no file behind it (failed upload) is returned as no image, not as a broken link
+            foreach ($page['data'] as $i => $row) {
+                foreach (['category_image', 'category_icon'] as $k) {
+                    if (!empty($row[$k]) && !$this->hasUsableFile($row[$k])) {
+                        $page['data'][$i][$k] = null;
+                    }
+                }
+            }
+
+            return $page;
         });
     }
 
     public function index_optimized(Request $request)
     {
         $version = $this->getCategoriesCacheVersion();
-        $keyBase = 'categories_page_' . ($request->paginate ?? 25) . '_filters_' . md5(json_encode($request->all()));
+        $keyBase = 'categories_page_v2_' . ($request->paginate ?? 25) . '_filters_' . md5(json_encode($request->all()));
         $cacheKey = $keyBase . ':v' . $version;
 
         return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($request) {
             $categories = $this->repository
                 ->whereNull('parent_id')
-                ->select(['id', 'name', 'slug','category_image_id', 'sort_order'])
+                ->select(['id', 'name', 'slug','category_image_id', 'category_image_uuid', 'sort_order'])
                 ->with(['subcategories:id,name,slug,parent_id,sort_order']);
 
             $categories = $this->filter($categories, $request);
 
             $sortDirection = in_array($request->orderby, ['asc', 'desc']) ? $request->orderby : 'asc';
-            return $categories->orderBy('sort_order', $sortDirection)->paginate($request->paginate ?? 25);
+            return $categories->orderBy('sort_order', $sortDirection)->paginate($request->paginate ?? 25)->through(function ($c) {
+                if ($c->category_image && !$this->hasUsableFile($c->category_image->toArray())) {
+                    $c->setRelation('category_image', null);
+                }
+
+                return $c;
+            });
         });
 
+    }
+
+    /** An attachment counts only if it points at a real file (empty file name + bare folder URL = a failed upload). */
+    private function hasUsableFile(array $a): bool
+    {
+        $url = (string) ($a['image_url'] ?? $a['original_url'] ?? '');
+
+        return !empty($a['file_name']) || (bool) preg_match('#/[^/]+\.[A-Za-z0-9]{2,5}($|\?)#', $url);
     }
 
     /**
