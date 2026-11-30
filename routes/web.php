@@ -351,6 +351,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/export/csv', [\App\Http\Controllers\Admin\AdminMarketingFeedbackController::class, 'export'])->name('export');
         });
 
+        // Ask Raines chatbot - admin/developer (full) and Staff Raines (own orders only); scope enforced in the service
+        Route::prefix('chatbot')->name('chatbot.')->middleware('role:admin|developer|Staff Raines')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AdminChatbotController::class, 'index'])->name('index');
+            Route::post('/message', [\App\Http\Controllers\Admin\AdminChatbotController::class, 'message'])->name('message');
+            Route::post('/test-connection', [\App\Http\Controllers\Admin\AdminChatbotController::class, 'testConnection'])->middleware('role:admin|developer')->name('test-connection');
+            Route::post('/settings', [\App\Http\Controllers\Admin\AdminChatbotController::class, 'saveSettings'])->middleware('role:admin|developer')->name('settings');
+        });
+
         // AI Analytics — natural-language reporting (admin only)
         Route::prefix('ai-analytics')->name('ai-analytics.')->middleware('role:admin')->group(function () {
             Route::get('/',             [\App\Http\Controllers\Admin\AIAnalyticsController::class, 'index'])->name('index');

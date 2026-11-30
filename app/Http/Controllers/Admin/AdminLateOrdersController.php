@@ -17,19 +17,19 @@ use Illuminate\View\View;
 class AdminLateOrdersController extends Controller
 {
     // Order statuses that mean the order is finished — exclude from list
-    private const EXCLUDED_ORDER_SLUGS = [
+    public const EXCLUDED_ORDER_SLUGS = [
         'cancelled', 'delivered', 'collected',
         'ready-for-collection', 'ready_for_collection', 'ready for collection',
         'ready-for-delivery', 'ready_for_delivery',
     ];
 
     // Payment statuses that count as "paid"
-    private const PAID_STATUSES = [
+    public const PAID_STATUSES = [
         'Success', 'COMPLETED', 'COMPLETE', 'CASH_ON_DELIVERY', 'Credit',
     ];
 
     // Item-level statuses that mean the item is done — skip when checking overdue
-    private const EXCLUDED_ITEM_STATUSES = [
+    public const EXCLUDED_ITEM_STATUSES = [
         'cancelled', 'out of stock', 'delivered', 'collected', 'ready for collection',
         'out_of_stock',
     ];

@@ -11,6 +11,21 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.5.0] — 2026-11-30
+
+### Added
+- Admin **Ask Raines** chatbot page (sidebar "Chat", `/admin/chatbot`), ported from Raines (`laravel-api` v1.6.0). An AI assistant that answers questions about orders from live data. It never writes SQL: the AI can only call a fixed set of read-only lookups and the role scope is applied server-side in every lookup.
+  - **admin / developer**: full read-only access (orders, late orders, items, notes/address/payment/history on demand, revenue, top products, staff leaderboard, customer lookup). No product cost data exists, so profit is reported as unavailable.
+  - **Staff Raines** (if that role is created on this site; today only `admin` exists here): limited to orders they handled (credited to them, created by them, or where they changed the status); revenue/profit/other people's data are declined.
+  - Anyone else gets 403.
+  - **Switchable AI provider**: Gemini (default) or Claude, chosen by an admin/developer in the page's "AI settings" panel (saved in the new `chatbot_settings` table, migration `2026_11_30_000002_...` - run `php artisan migrate`), with per-provider model override, a **Test connection** button per provider and an optional automatic switch to the other provider when one is busy or out of quota. Keys: `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` (+ optional `ANTHROPIC_WORKSPACE_ID`).
+  - **Everyday language and follow-ups**: written for non-technical staff; the AI picks how to present each answer, remembers the last lookups of the chat so "the one with the lowest price" / "those" work, and never shows an answer that names orders without a lookup behind it.
+  - **Limits**: oversized results are trimmed (counts kept), paging for "show me more", 20 s database time limit per lookup, 60 s cache of identical lookups, 20 questions/minute and `ADMIN_CHATBOT_DAILY_LIMIT` (default 300) per day per person, a busy AI provider is retried once and shown as a plain message. Questions are written to the activity log.
+  (`AdminChatbotController.php`, `AdminChatbotService.php`, `ChatbotSettings.php`, `ChatbotBusyException.php`, `resources/views/admin/chatbot/index.blade.php`, `routes/web.php`, `config/services.php`, `admin/layout.blade.php`, `.env.example`)
+
+### Changed
+- `AdminLateOrdersController` rule constants (`EXCLUDED_ORDER_SLUGS`, `PAID_STATUSES`, `EXCLUDED_ITEM_STATUSES`) are now public so the chatbot uses the identical "late" definition.
+
 ## [v1.4.1] — 2026-11-30
 
 ### Fixed

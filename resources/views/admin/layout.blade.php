@@ -979,6 +979,16 @@
                         </div>
                         @endcan
 
+                        {{-- Ask Raines chatbot --}}
+                        @if(auth()->check() && auth()->user()->hasAnyRole(['admin','developer','Staff Raines']))
+                        <div class="rail-item {{ request()->routeIs('admin.chatbot.*') ? 'rail-active' : '' }}">
+                            <a href="{{ route('admin.chatbot.index') }}" class="rail-link">
+                                <i class="bi bi-robot"></i>
+                                <span class="rail-label">Chat</span>
+                            </a>
+                        </div>
+                        @endif
+
                         @if(!auth()->user()->hasAnyRole(['vendor','consumer']))
 
                         {{-- Orders --}}

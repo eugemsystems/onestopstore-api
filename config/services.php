@@ -76,11 +76,26 @@ return [
         ],
     ],
 
+    // Admin chatbot (Ask Raines) - always uses Anthropic Claude via ANTHROPIC_API_KEY above
+    'admin_chatbot' => [
+        // Which provider the chatbot starts with when nothing is saved: 'gemini' or 'anthropic'.
+        // An admin/developer can switch it any time from the chatbot page (saved in the database).
+        'provider' => env('ADMIN_CHATBOT_PROVIDER', 'gemini'),
+        // Questions each person may ask per 24 hours (protects the AI account's quota). 0 = no limit.
+        'daily_limit' => (int) env('ADMIN_CHATBOT_DAILY_LIMIT', 300),
+        // Claude model: ADMIN_CHATBOT_MODEL wins, then the shared ANTHROPIC_MODEL, then a sensible default
+        'model' => env('ADMIN_CHATBOT_MODEL') ?: env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+        // Gemini model: ADMIN_CHATBOT_GEMINI_MODEL wins, then the shared GEMINI_MODEL
+        'gemini_model' => env('ADMIN_CHATBOT_GEMINI_MODEL') ?: env('GEMINI_MODEL', 'gemini-2.0-flash'),
+    ],
+
     // AI Analytics — set AI_PROVIDER in .env to switch between providers
     'ai_providers' => [
         'anthropic' => [
             'key'   => env('ANTHROPIC_API_KEY', ''),
             'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5'),
+            // Only needed when the key is not scoped to a single workspace (sent as anthropic-workspace-id)
+            'workspace_id' => env('ANTHROPIC_WORKSPACE_ID', ''),
         ],
         'groq' => [
             'key'   => env('GROQ_API_KEY', ''),
