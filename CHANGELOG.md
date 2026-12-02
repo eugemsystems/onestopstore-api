@@ -13,7 +13,11 @@ Update this file in the same commit as every change.
 
 ## [v1.5.6] — 2026-12-01
 
-### Fixed\n- Delivery options now sort by the admin "Min. days (sorting)" number, fastest first (blank last, ties keep admin order). `app/Models/Product.php`, `app/Console/Commands/ReindexProducts.php` (run `es:reindex-products` after deploy)\n\n### Changed\n- Prefilled text for the 2nd delivery option is now "Ships in 5 - 10 work days". `resources/views/admin/products/edit.blade.php`
+### Fixed
+- Delivery options now sort by the admin "Min. days (sorting)" number, fastest first (blank last, ties keep admin order). `app/Models/Product.php`, `app/Console/Commands/ReindexProducts.php` (run `es:reindex-products` after deploy)
+
+### Changed
+- Prefilled text for the 2nd delivery option is now "Ships in 5 - 10 work days". `resources/views/admin/products/edit.blade.php`
 
 ## [v1.5.5] — 2026-12-01
 
