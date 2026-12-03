@@ -515,7 +515,8 @@ class ProductController extends Controller
                 }
                 // Only override sort when there is a real search term and no explicit sortBy
                 if (!$request->sortBy || trim((string) $request->sortBy) === '') {
-                    // Sort priority:
+                    // Sort priority (ordering only — never removes results):
+                    //   0. "Get it Today In Harare ..." → score -1 (always first)
                     //   1. Same Day Delivery / Get It Tomorrow  → score 0
                     //   2. Products with specific delivery windows (ascending days)
                     //   3. Back Order products  → score 999
@@ -523,6 +524,8 @@ class ProductController extends Controller
                     // Secondary sort: price DESC (relevance fallback)
                     $product = $product->orderByRaw("
                         CASE
+                            WHEN estimated_delivery_text ILIKE '%get it today%'
+                              OR estimated_delivery_text ILIKE '%today in harare%' THEN -1
                             WHEN estimated_delivery_text ILIKE '%same day%'
                               OR estimated_delivery_text ILIKE '%same delivery%' THEN 0
                             WHEN estimated_delivery_text ILIKE '%get it tomorrow%'

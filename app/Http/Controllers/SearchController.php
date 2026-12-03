@@ -601,7 +601,11 @@ class SearchController extends Controller
                 ['filter' => ['term' => ['is_trending'  => 1]],          'weight' => 2],
                 ['filter' => ['term' => ['stock_status' => 'in_stock']], 'weight' => 1.5],
 
-                // Delivery priority: Same Day Delivery floats to the top
+                // Delivery priority: "Get it Today In Harare ..." floats above everything (boost
+                // only — it re-orders results, it never filters any out)
+                ['filter' => ['match_phrase' => ['estimated_delivery_text' => 'Get it Today In Harare']], 'weight' => 50],
+
+                // Same Day Delivery also floats up
                 ['filter' => ['match_phrase' => ['estimated_delivery_text' => 'Same Day Delivery']], 'weight' => 5],
 
                 // Back Order / Backorder sinks to the bottom (weight < 1 reduces their score)
