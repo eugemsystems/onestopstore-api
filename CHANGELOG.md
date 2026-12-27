@@ -11,6 +11,13 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.6.1] — 2026-12-27
+
+### Fixed
+- The MCP sign-in keys keep private permissions when the container restarts. (`docker-entrypoint-app.sh`)
+
+---
+
 ## [v1.6.0] — 2026-12-27
 
 ### Added

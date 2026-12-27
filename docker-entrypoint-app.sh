@@ -11,4 +11,8 @@ set -e
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache 2>/dev/null || true
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache 2>/dev/null || true
 
+# The sign-in keys of the MCP connector: Passport refuses them unless they are private,
+# and the line above has just opened them up.
+chmod 600 /var/www/html/storage/oauth-*.key 2>/dev/null || true
+
 exec "$@"
