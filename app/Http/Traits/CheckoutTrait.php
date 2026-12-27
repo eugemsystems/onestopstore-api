@@ -127,6 +127,9 @@ trait CheckoutTrait
             // Check if cart contains ONLY gift cards - if so, skip all shipping
             $hasGiftCards = $this->checkForGiftCards($request->products);
 
+            // Per calculation: a second one in the same process must charge shipping again.
+            $shippingRulesApplied = false;
+
             foreach ($request->products as $product) {
                 $shippingCost = 0;
                 $perProductTax = 0;
@@ -202,8 +205,6 @@ trait CheckoutTrait
                 // Only apply default shipping rules if no per-item shipping was selected
                 // For the FIRST product, check if we should apply shipping rules
                 // Skip all of this for gift cards
-                static $shippingRulesApplied = false;
-
                 if (!$isGiftCard && $selectedMethod === null && $amount < $freeShippingThreshold) {
 
 

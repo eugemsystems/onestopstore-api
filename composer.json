@@ -121,6 +121,8 @@
         "jackiedo/dotenv-editor": "*",
         "laravel/framework": "^13.0",
         "laravel/horizon": "^5.42",
+        "laravel/mcp": "~1.4",
+        "laravel/passport": "~13.14",
         "laravel/sanctum": "^4.0",
         "laravel/scout": "^10.0 || ^11.0 || ^12.0",
         "laravel/slack-notification-channel": "^3.6",

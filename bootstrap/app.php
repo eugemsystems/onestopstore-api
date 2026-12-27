@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // OAuth consent screen for the MCP connector: send signed-out admins to the admin login
+        // (afterwards they are returned to the consent screen). Everything else keeps the old behaviour.
+        $middleware->redirectGuestsTo(fn ($request) => $request->is('oauth/*') ? route('admin.login') : route('login'));
+
         $middleware->use([
             \Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks::class,
             \Illuminate\Http\Middleware\TrustHosts::class,

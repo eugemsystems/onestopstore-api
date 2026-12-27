@@ -350,6 +350,11 @@ class AdminOrderController extends Controller
                 'products' => $products,
             ];
 
+            // The form calls it order_note; the repository reads note.
+            if ($request->filled('order_note')) {
+                $orderData['note'] = $request->order_note;
+            }
+
             // Add wallet balance flag if checked
             if ($request->has('wallet_balance') && $request->wallet_balance) {
                 $orderData['wallet_balance'] = true;

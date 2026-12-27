@@ -415,11 +415,31 @@ class Product extends Model implements HasMedia
     }
 
 
+    /**
+     * created_by_id is set once, when the product is created. Editing must not move it to the
+     * editor (or to user 1 for web-admin edits): ProductPolicy uses it for vendor access.
+     */
+    protected function keepCreator(): void
+    {
+        if (!$this->exists) {
+            $this->created_by_id = Helpers::getCurrentUserId() ?? $this->created_by_id ?? 1;
+            return;
+        }
+
+        $original = $this->getRawOriginal();
+        if (!array_key_exists('created_by_id', $original)) {
+            unset($this->created_by_id); // loaded without the column: leave the stored value alone
+            return;
+        }
+
+        $this->created_by_id = $original['created_by_id'] ?: (Helpers::getCurrentUserId() ?? 1);
+    }
+
     public static function boot()
     {
         parent::boot();
         static::saving(function ($product) {
-            $product->created_by_id = Helpers::getCurrentUserId() ?? 1;
+            $product->keepCreator();
 
             // Only access relationships if they're loaded (don't trigger queries during save)
             $categories = '';

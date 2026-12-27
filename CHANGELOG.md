@@ -11,6 +11,18 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.6.0] — 2026-12-27
+
+### Added
+- MCP connector at `/mcp/orders` with admin OAuth sign-in (Laravel Passport): order reports, creating orders, status changes and notes; finding, creating and editing products; creating, finding, downloading and emailing quotations. Ported from the Raines API. (`app/Mcp/`, `routes/ai.php`, `docs/mcp-orders-connector.md`; needs `passport:keys` once)
+
+### Fixed
+- Saving an order or product no longer overwrites who created it. (`app/Models/Order.php`, `app/Models/Product.php`)
+- A cash or bank transfer order fully paid by wallet or points stays paid, and the order note from the admin Create Order page is saved. (`app/Payments/`, `app/Http/Controllers/Admin/AdminOrderController.php`)
+- Product pictures show on invoice and quotation PDFs. (`app/Support/PdfImages.php`, `config/dompdf.php`)
+
+---
+
 ## [v1.5.6] — 2026-12-01
 
 ### Fixed

@@ -170,7 +170,14 @@ class Order extends Model
     {
         parent::boot();
         static::saving(function ($model) {
-            $model->created_by_id = Helpers::getCurrentUserId();
+            // Stamped once, on creation. Later saves (admin, jobs, commands) must not wipe it.
+            if (!$model->exists) {
+                $model->created_by_id = Helpers::getCurrentUserId();
+            } elseif (array_key_exists('created_by_id', $model->getRawOriginal())) {
+                $model->created_by_id = $model->getRawOriginal('created_by_id');
+            } else {
+                unset($model->created_by_id); // loaded without the column: leave the stored value alone
+            }
             // Ensure currency fields are always present
             if (empty($model->currency)) {
                 $model->currency = 'USD';

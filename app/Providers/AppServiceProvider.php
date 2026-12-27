@@ -17,6 +17,7 @@ use Matchish\ScoutElasticSearch\Engines\ElasticSearchEngine;
 use Opcodes\LogViewer\Facades\LogViewer;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Cookie;
+use Laravel\Passport\Passport;
 
 
 class AppServiceProvider extends ServiceProvider
@@ -65,6 +66,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // MCP connector (OAuth via Passport): own consent screen and shorter-lived tokens.
+        Passport::authorizationView('mcp.authorize');
+        Passport::tokensExpireIn(now()->addDays(7));
+        Passport::refreshTokensExpireIn(now()->addDays(30));
+
+        // Lets `mcp.redirect_domains` use `https://*.domain` for every subdomain.
+        $this->app->bind(
+            \Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController::class,
+            \App\Mcp\Http\WildcardOAuthRegisterController::class,
+        );
+
         // Force HTTPS only in 'local' and 'dev' environments
         if (app()->environment(['local', 'dev'])) {
             URL::forceScheme('https');

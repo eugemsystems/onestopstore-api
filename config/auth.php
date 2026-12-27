@@ -44,6 +44,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Used only by the MCP orders connector (OAuth access tokens issued by Passport).
+        // The 'api' guard above stays Sanctum so the mobile app is unaffected.
+        'mcp' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
     ],
 
     /*

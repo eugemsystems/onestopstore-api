@@ -55,6 +55,11 @@ class ProductDeliveryOption extends Model
         return $this->status && $this->stock_status === 'in_stock' && (int) $this->quantity > 0;
     }
 
+    /** Product columns that belong to the delivery options once it has active ones. */
+    public const MANAGED_PRODUCT_FIELDS = [
+        'price', 'sale_price', 'is_sale_enable', 'quantity', 'stock_status', 'estimated_delivery_text',
+    ];
+
     /**
      * Re-derive the parent product's price/sale_price/quantity/stock_status from its active options
      * so search, filters, sorting, feeds and layby keep working unchanged.

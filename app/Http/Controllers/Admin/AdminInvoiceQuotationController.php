@@ -11,6 +11,7 @@ use App\Models\Address;
 use App\Models\Order;
 use App\Models\OrderStatus;
 use App\Services\ElasticsearchService;
+use App\Support\PdfImages;
 use App\Services\CurrencyDetectionService;
 use App\Mail\InvoiceQuotationMail;
 use Illuminate\Http\Request;
@@ -682,93 +683,6 @@ class AdminInvoiceQuotationController extends Controller
     }
 
     /**
-     * If the given URL points to a WebP image, fetch it and return a base64 PNG
-     * data URI so dompdf can render it without needing imagecreatefromwebp().
-     * For all other image formats the original URL is returned unchanged so
-     * dompdf continues to handle them exactly as it did before.
-     */
-    private function convertWebpImageForPdf(?string $url): ?string
-    {
-        if (empty($url)) {
-            return null;
-        }
-
-        // Only intervene for WebP URLs – everything else stays as-is
-        $path = strtolower(parse_url($url, PHP_URL_PATH) ?? '');
-        if (!str_ends_with($path, '.webp')) {
-            return $url;
-        }
-
-        try {
-            $context = stream_context_create([
-                'http' => [
-                    'timeout' => 15,
-                    'method' => 'GET',
-                    'user_agent' => 'Mozilla/5.0',
-                    'follow_location' => 1,
-                    'max_redirects' => 5,
-                    'ignore_errors' => false,
-                ],
-                'https' => [
-                    'timeout' => 15,
-                    'method' => 'GET',
-                    'user_agent' => 'Mozilla/5.0',
-                    'follow_location' => 1,
-                    'max_redirects' => 5,
-                    'ignore_errors' => false,
-                ],
-                'ssl' => [
-                    'verify_peer' => false,
-                    'verify_peer_name' => false,
-                    'allow_self_signed' => true,
-                ],
-            ]);
-
-            $imageData = @file_get_contents($url, false, $context);
-
-            if ($imageData === false || $imageData === '') {
-                // Could not fetch – return null so the placeholder shows instead
-                return null;
-            }
-
-            if (!function_exists('imagecreatefromstring') || !function_exists('imagepng')) {
-                // GD not available, skip the image rather than crash
-                return null;
-            }
-
-            $gdImage = @imagecreatefromstring($imageData);
-            if ($gdImage === false) {
-                return null;
-            }
-
-            ob_start();
-            imagepng($gdImage);
-            $pngData = ob_get_clean();
-            imagedestroy($gdImage);
-
-            return 'data:image/png;base64,' . base64_encode($pngData);
-
-        } catch (\Throwable $e) {
-            Log::warning('WebP→PNG conversion failed for PDF', ['url' => $url, 'error' => $e->getMessage()]);
-            return null;
-        }
-    }
-
-    /**
-     * Preprocess document items: convert any WebP image_url to a base64 PNG
-     * data URI. Non-WebP URLs are left untouched.
-     */
-    private function prepareDocumentForPdf(InvoiceQuotation $document): void
-    {
-        foreach ($document->items as $item) {
-            if (!empty($item->image_url)) {
-                $safe = $this->convertWebpImageForPdf($item->image_url);
-                $item->setAttribute('image_url', $safe);
-            }
-        }
-    }
-
-    /**
      * Build a configured PDF instance for a document.
      */
     private function buildPdf(InvoiceQuotation $document, string $template): \Barryvdh\DomPDF\PDF
@@ -853,6 +767,7 @@ class AdminInvoiceQuotationController extends Controller
         $document = InvoiceQuotation::with(['items'])->findOrFail($id);
         $template = $this->getTemplateForDocument($document);
         $filename = strtolower($document->document_number) . '.pdf';
+        PdfImages::embed($document);
 
         if ($request->has('downloadToken')) {
             cookie()->queue('downloadStarted_' . $request->downloadToken, '1', 1, '/');

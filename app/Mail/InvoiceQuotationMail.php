@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\InvoiceQuotation;
+use App\Support\PdfImages;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -82,8 +83,14 @@ class InvoiceQuotationMail extends Mailable
         };
 
         try {
+            // A copy, so the pictures swapped in for the PDF don't reach the email body.
+            $printable = $this->document->replicate();
+            $printable->setRelation('items', $this->document->items->map(fn ($i) => clone $i));
+            $printable->id = $this->document->id;
+            PdfImages::embed($printable);
+
             $pdf = Pdf::loadView("admin.invoices-quotations.templates.{$template}", [
-                'document' => $this->document
+                'document' => $printable
             ]);
             $pdf->setPaper('a4', 'portrait');
 
