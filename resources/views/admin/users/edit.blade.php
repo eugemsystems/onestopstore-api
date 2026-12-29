@@ -62,7 +62,7 @@
                         <div class="mb-3">
                             <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
                             <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                                   value="{{ old('email', $user->email) }}" required>
+                                   value="{{ old('email', $user->email) }}" {{ $user->email ? 'required' : '' }}>
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror

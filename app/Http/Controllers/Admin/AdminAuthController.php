@@ -51,8 +51,9 @@ class AdminAuthController extends Controller
                 return redirect()->intended(route('admin.vendor.dashboard'));
             }
 
-            // Check if user has admin or Staff Raines role
-            if ($user->roles()->whereIn('name', ['admin', 'Staff Raines'])->exists()) {
+            // Any staff role may sign in (consumers are rejected above);
+            // what they can do inside is governed by their permissions.
+            if ($user->roles()->exists()) {
                 // Audit log the login
                 try {
                     ActivityLogger::make()->useLog('auth')->event('login')->by($user)

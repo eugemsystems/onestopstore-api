@@ -113,9 +113,13 @@ class AdminUserController extends BaseAdminController
 
         $user = User::findOrFail($id);
 
+        // Only validate/write the email when it actually changes. Existing accounts
+        // can hold duplicate or malformed emails, which must not block a password reset.
+        $emailChanged = strtolower(trim((string) $request->email)) !== strtolower(trim((string) $user->email));
+
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $id,
+            'email' => $emailChanged ? 'required|string|email|max:255|unique:users,email,' . $id : 'nullable',
             'branch' => 'nullable|string|in:None,Harare,Bulawayo,Mutare,Zambia',
             'password' => 'nullable|string|min:8|confirmed',
             'roles' => 'array',
@@ -124,9 +128,8 @@ class AdminUserController extends BaseAdminController
 
         $user->update([
             'name' => $request->name,
-            'email' => $request->email,
             'branch' => $request->branch ?? 'None',
-        ]);
+        ] + ($emailChanged ? ['email' => $request->email] : []));
 
         if ($request->filled('password')) {
             $user->update(['password' => Hash::make($request->password)]);
