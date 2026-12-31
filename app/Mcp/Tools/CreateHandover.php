@@ -30,6 +30,7 @@ class CreateHandover extends Tool
             'order_number' => 'nullable|integer|min:1',
             'urgent' => 'nullable|boolean',
             'agent_name' => 'nullable|string|max:100',
+            'agent_number' => 'nullable|string|max:40',
             'extra' => 'nullable|array|max:50',
         ]);
 
@@ -55,6 +56,7 @@ class CreateHandover extends Tool
             'conversation' => $data['conversation'] ?? null,
             'order_number' => $data['order_number'] ?? null,
             'agent_name' => trim((string) ($data['agent_name'] ?? '')) ?: null,
+            'agent_number' => trim((string) ($data['agent_number'] ?? '')) ?: null,
             'extra' => $data['extra'] ?? null,
             'created_by_id' => $user->id,
         ]);
@@ -77,6 +79,7 @@ class CreateHandover extends Tool
             'conversation' => $schema->string()->description('The WhatsApp messages, oldest first, one per line, each starting "Customer: " or "Bot: ".'),
             'order_number' => $schema->integer()->description('The order number, if this is about an order.'),
             'agent_name' => $schema->string()->description('Your own agent name, as saved in your settings. Always send it: staff use it to tell which bot the message came from.'),
+            'agent_number' => $schema->string()->description('The WhatsApp number you yourself run on (not the customer\'s), with country code. Always send it: staff see which agent you are from it.'),
             'urgent' => $schema->boolean()->description('True when it cannot wait.'),
             'extra' => $schema->object()->description('Any other facts as name/value pairs, e.g. {"email": "...", "product_sku": "..."}.'),
         ];

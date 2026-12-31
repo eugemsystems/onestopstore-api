@@ -16,7 +16,7 @@ class Handover extends Model
 
     protected $fillable = [
         'category', 'status', 'is_urgent', 'phone', 'customer_name', 'summary', 'details',
-        'conversation', 'order_number', 'agent_name', 'extra', 'created_by_id', 'attended_by_id',
+        'conversation', 'order_number', 'agent_name', 'agent_number', 'extra', 'created_by_id', 'attended_by_id',
         'attended_at', 'attended_note', 'customer_reply', 'reply_version', 'reply_by_id', 'reply_at',
         'reply_delivered_at',
     ];
@@ -30,16 +30,6 @@ class Handover extends Model
         'reply_at' => 'datetime',
         'reply_delivered_at' => 'datetime',
     ];
-
-    /** The page's bot filter: everything, "mine" (bots signed in as this user) or "bot:<agent name>". */
-    public function scopeByBot(Builder $query, string $bot, ?User $user): Builder
-    {
-        return match (true) {
-            $bot === 'mine' => $query->where('created_by_id', $user?->id ?? 0),
-            str_starts_with($bot, 'bot:') => $query->where('agent_name', substr($bot, 4)),
-            default => $query,
-        };
-    }
 
     public function createdBy(): BelongsTo
     {
@@ -98,6 +88,7 @@ class Handover extends Model
             'summary' => $this->summary,
             'order_number' => $this->order_number,
             'agent_name' => $this->agent_name,
+            'agent_number' => $this->agent_number,
             'received_at' => $this->created_at?->toIso8601String(),
             'attended_at' => $this->attended_at?->toIso8601String(),
             'attended_note' => $this->attended_note,

@@ -26,7 +26,8 @@
                 <span class="hx-row"><strong>{{ $nameOf($h) ?: $h->phone }}</strong><time>{{ ($tab === 'attended' ? $h->attended_at : $h->created_at)?->diffForHumans(null, true, true) }}</time></span>
                 <span class="hx-preview">{{ $h->summary }}</span>
                 <span class="hx-flags">
-                    <em><i class="bi bi-robot"></i> {{ $h->agentLabel() }}</em>
+                    @php $who = $identity->of($h); @endphp
+                    <em class="hx-bot-badge" style="--bot:{{ $who['colour'] }}"><i class="bi bi-robot"></i> {{ $who['label'] }}</em>
                     @if ($h->is_urgent && $h->status === 'open')<em class="red">Urgent</em>@endif
                     @if ($h->customer_reply && !$h->reply_delivered_at)<em class="amber">Reply waiting</em>@elseif ($h->customer_reply)<em class="green">Replied</em>@endif
                     @if ($tab === 'attended')<em>{{ $labels[$h->category] ?? $h->category }}</em>@endif
@@ -58,7 +59,8 @@
             <div class="hx-tags">
                 @if ($selected->is_urgent)<em class="red">Urgent</em>@endif
                 <em>{{ $labels[$selected->category] ?? $selected->category }}</em>
-                <em><i class="bi bi-robot"></i> {{ $selected->agentLabel() }}</em>
+                @php $who = $identity->of($selected); @endphp
+                <em class="hx-bot-badge" style="--bot:{{ $who['colour'] }}"><i class="bi bi-robot"></i> {{ $who['label'] }}</em>
                 @if ($selected->order_number)
                     @if (isset($orderIds[$selected->order_number]) && auth()->user()->can('order.show'))
                         <a class="hx-order" href="{{ route('admin.orders.show', $selected->order_number) }}" target="_blank">Order #{{ $selected->order_number }} <i class="bi bi-box-arrow-up-right"></i></a>

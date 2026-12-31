@@ -11,6 +11,13 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.9.0] — 2026-12-31
+
+### Added
+- Each handover shows its bot as a coloured badge named from the WhatsApp Chat Agents list (Display Name, Job Title, "Bot"), matched on the bot's own number (`agent_number` on `create-handover`; run the migration), else on the account it signs in with.
+
+---
+
 ## [v1.8.0] — 2026-12-31
 
 ### Added

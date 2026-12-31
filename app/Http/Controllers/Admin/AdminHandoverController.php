@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Handover;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\BotIdentity;
 use App\Support\CustomerNames;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
@@ -29,13 +30,15 @@ class AdminHandoverController extends Controller
         if ($request->has('bot')) {
             Cookie::queue($cookie, $bot, 60 * 24 * 365);
         }
+        $bots = new BotIdentity();
+        $byBot = fn ($q) => $bots->filter($q, $bot, $user->id);
         // The page shows names from our system, so a search must find those too.
         $knownMatches = $search === '' || ctype_digit($search) ? [] : array_keys(array_filter(
-            CustomerNames::forPhones(Handover::byBot($bot, $user)->distinct()->pluck('phone')),
+            CustomerNames::forPhones(Handover::query()->tap($byBot)->distinct()->pluck('phone')),
             fn (string $name) => str_contains(mb_strtolower($name), mb_strtolower($search))
         ));
         $handovers = Handover::with('attendedBy:id,name', 'replyBy:id,name', 'createdBy:id,name')
-            ->byBot($bot, $user)
+            ->tap($byBot)
             ->when($tab === 'attended',
                 fn ($q) => $q->where('status', 'attended')->orderByDesc('attended_at'),
                 // Waiting work: urgent first, then whoever has waited longest.
@@ -71,9 +74,10 @@ class AdminHandoverController extends Controller
             'tab' => $tab,
             'search' => $search,
             'bot' => $bot,
-            'bots' => Handover::whereNotNull('agent_name')->distinct()->orderBy('agent_name')->pluck('agent_name'),
+            'bots' => $bots->options(),
+            'identity' => $bots,
             'handovers' => $handovers,
-            'openCounts' => Handover::open()->byBot($bot, $user)->selectRaw('category, COUNT(*) as total')->groupBy('category')->pluck('total', 'category'),
+            'openCounts' => Handover::open()->tap($byBot)->selectRaw('category, COUNT(*) as total')->groupBy('category')->pluck('total', 'category'),
             'orderIds' => Order::whereIn('order_number', array_filter([$selected?->order_number]))
                 ->whereNull('parent_id')->pluck('id', 'order_number'),
         ];

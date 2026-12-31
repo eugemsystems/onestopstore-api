@@ -17,6 +17,7 @@
 .hx-stale #hx-status { color:#f87171; font-weight:700; }
 .hx input, .hx textarea, .hx select { background:var(--soft); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:9px 13px; outline:none; font-size:.85rem; }
 .hx input:focus, .hx textarea:focus, .hx select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,121,129,.18); }
+.hx em.hx-bot-badge, html[data-theme="light"] .hx em.hx-bot-badge { background:var(--bot); color:#fff; font-weight:700; font-style:normal; font-size:.74rem; padding:3px 10px; border-radius:999px; }
 .hx ::placeholder { color:#7b7071; }
 #hx-search, #hx-bot { width:280px; max-width:100%; }
 #hx-bot { width:190px; margin-left:auto; }
@@ -138,8 +139,8 @@ html[data-theme="light"] #hx-error { color:#be123c; }
         <select id="hx-bot" aria-label="Filter by bot">
             <option value="all">All bots</option>
             <option value="mine" @selected($bot === 'mine')>My bots only</option>
-            @foreach ($bots as $name)
-                <option value="bot:{{ $name }}" @selected($bot === 'bot:' . $name)>{{ $name }}</option>
+            @foreach ($bots as $key => $label)
+                <option value="{{ $key }}" @selected($bot === $key)>{{ $label }}</option>
             @endforeach
         </select>
         <input id="hx-search" type="search" placeholder="Search number, name, order or words" value="{{ $search }}">
