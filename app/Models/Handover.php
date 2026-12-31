@@ -31,6 +31,12 @@ class Handover extends Model
         'reply_delivered_at' => 'datetime',
     ];
 
+    /** Some bots name their own number in the details instead: "From: Sales Agent WhatsApp 0779411028." */
+    public static function agentNumberIn(?string $details): ?string
+    {
+        return preg_match('/^\s*From:[^\r\n]*?WhatsApp[^\d+\r\n]{0,10}(\+?\d[\d ()\-]{7,}\d)/im', (string) $details, $m) ? trim($m[1]) : null;
+    }
+
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_id')->withTrashed();

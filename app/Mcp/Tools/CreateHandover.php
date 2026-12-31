@@ -34,6 +34,8 @@ class CreateHandover extends Tool
             'extra' => 'nullable|array|max:50',
         ]);
 
+        $agentNumber = trim((string) ($data['agent_number'] ?? '')) ?: Handover::agentNumberIn($data['details'] ?? null);
+
         $attributes = [
             'category' => $data['category'],
             'phone' => trim($data['phone']),
@@ -42,7 +44,7 @@ class CreateHandover extends Tool
 
         // A bot retrying after a timeout must not put the same request on the page twice.
         $existing = Handover::open()->where($attributes)->where('created_by_id', $user->id)
-            ->where('agent_number', trim((string) ($data['agent_number'] ?? '')) ?: null)
+            ->where('agent_number', $agentNumber)
             ->where('created_at', '>=', now()->subMinutes(10))->get()
             ->first(fn (Handover $h) => (string) $h->details === (string) ($data['details'] ?? ''));
         if ($existing) {
@@ -57,7 +59,7 @@ class CreateHandover extends Tool
             'conversation' => $data['conversation'] ?? null,
             'order_number' => $data['order_number'] ?? null,
             'agent_name' => trim((string) ($data['agent_name'] ?? '')) ?: null,
-            'agent_number' => trim((string) ($data['agent_number'] ?? '')) ?: null,
+            'agent_number' => $agentNumber,
             'extra' => $data['extra'] ?? null,
             'created_by_id' => $user->id,
         ]);

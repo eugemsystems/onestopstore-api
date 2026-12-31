@@ -11,6 +11,13 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.9.2] — 2026-12-31
+
+### Fixed
+- An agent number named in the "From:" line of a handover's details is now picked up, for new and existing handovers (run the migration).
+
+---
+
 ## [v1.9.1] — 2026-12-31
 
 ### Fixed
