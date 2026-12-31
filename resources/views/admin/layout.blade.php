@@ -68,7 +68,8 @@
     }
 @endphp
 <!DOCTYPE html>
-<html lang="en">
+@php $adminTheme = (auth()->user()->admin_theme ?? null) === 'light' ? 'light' : 'dark'; @endphp
+<html lang="en" data-theme="{{ $adminTheme }}" data-bs-theme="{{ $adminTheme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -919,17 +920,26 @@
         }
     </style>
     @stack('styles')
+    @include('admin.partials.theme')
 </head>
 <body>
     <!-- Loading Overlay -->
     <div class="loading-overlay" id="loadingOverlay">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+        <div class="raines-loader" role="status">
+            {{-- the one chosen under Settings; the built-in one if it cannot be fetched --}}
+            <img src="{{ \App\Support\LoaderImage::custom() ?? asset('images/onestop-loader.webp') }}" alt="One Stop Store, loading"
+                 onerror="this.onerror=null; this.src='{{ asset('images/onestop-loader.webp') }}'">
         </div>
     </div>
 
 
     <!-- Sidebar now contains the header/brand/user area -->
+
+    {{-- Phone menu button (hidden on wider screens) --}}
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+        <i class="bi bi-list"></i>
+    </button>
+    <div class="nav-scrim" id="navScrim"></div>
 
     <div class="container-fluid p-0">
         <div class="row g-0">
@@ -975,6 +985,18 @@
                             <a href="{{ route('admin.dashboard') }}" class="rail-link">
                                 <i class="bi bi-speedometer2"></i>
                                 <span class="rail-label">Dash</span>
+                            </a>
+                        </div>
+                        @endcan
+
+                        {{-- Handovers from the WhatsApp bot --}}
+                        @can('handover.index')
+                        @php $openHandovers = rescue(fn () => \App\Models\Handover::open()->visibleTo(auth()->user())->count(), 0, false); @endphp
+                        <div class="rail-item {{ request()->routeIs('admin.handovers.*') ? 'rail-active' : '' }}">
+                            <a href="{{ route('admin.handovers.index') }}" class="rail-link" title="Handovers: {{ $openHandovers }} waiting">
+                                <i class="bi bi-person-raised-hand"></i>
+                                <span class="rail-label">Handover</span>
+                                @if($openHandovers > 0)<span class="rail-badge"></span>@endif
                             </a>
                         </div>
                         @endcan
@@ -1312,6 +1334,10 @@
 
                     {{-- Footer: currency picker --}}
                     <div class="rail-footer">
+                        <button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-checked="{{ $adminTheme === 'dark' ? 'true' : 'false' }}" aria-label="Dark mode" data-url="{{ route('admin.theme.update') }}">
+                            <span class="track"><span class="knob"><i class="bi bi-{{ $adminTheme === 'dark' ? 'moon-stars-fill' : 'sun-fill' }}"></i></span></span>
+                            <span class="theme-label">{{ $adminTheme === 'dark' ? 'Dark' : 'Light' }}</span>
+                        </button>
                         <div class="rail-item has-flyout">
                             <div class="rail-link" style="min-height:44px;">
                                 <i class="bi bi-currency-exchange"></i>
@@ -1439,11 +1465,21 @@
             document.querySelectorAll('a:not([target="_blank"]):not([data-bs-toggle])').forEach(link => {
                 link.addEventListener('click', function(e) {
                     const href = this.getAttribute('href');
-                    if (href && !href.startsWith('#') && !href.includes('javascript:')) {
+                    if (!href || href.startsWith('#') || /^(javascript|mailto|tel):/i.test(href) || this.hasAttribute('download')) return;
+                    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // opens elsewhere
+                    // Wait until every handler has run: pages that update in place cancel the navigation.
+                    setTimeout(function () {
+                        if (e.defaultPrevented) return;
                         loadingOverlay.classList.add('show');
-                    }
+                        // Never stay up for good, e.g. when the link turned out to be a file download.
+                        clearTimeout(window.loaderGiveUp);
+                        window.loaderGiveUp = setTimeout(function () { loadingOverlay.classList.remove('show'); }, 20000);
+                    }, 0);
                 });
             });
+            // Coming back with the browser's Back button restores the page as it was left.
+            window.addEventListener('pageshow', function () { loadingOverlay.classList.remove('show'); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') loadingOverlay.classList.remove('show'); });
             // REMOVED: Form submit loading overlay - it blocks streaming imports (CSV import, fast import, etc.)
             // Forms that need loading indicators should implement their own button states
         });
@@ -1697,7 +1733,60 @@
         @endif
     </script>
 
+    <script>
+        // Light or dark, saved against the signed-in person.
+        document.getElementById('themeSwitch')?.addEventListener('click', async function () {
+            const root = document.documentElement, before = root.dataset.theme;
+            const show = theme => {
+                root.dataset.theme = root.dataset.bsTheme = theme;
+                this.setAttribute('aria-checked', theme === 'dark');
+                this.querySelector('.theme-label').textContent = theme === 'dark' ? 'Dark' : 'Light';
+                this.querySelector('.knob i').className = 'bi bi-' + (theme === 'dark' ? 'moon-stars-fill' : 'sun-fill');
+            };
+            const next = before === 'dark' ? 'light' : 'dark';
+            show(next);
+            try {
+                const res = await fetch(this.dataset.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                    body: JSON.stringify({ theme: next }),
+                });
+                if (!res.ok) throw new Error();
+            } catch (e) {
+                show(before);
+                alert('Your theme was not saved. Reload the page and try again.');
+            }
+        });
+    </script>
+    <script>
+    // Phone menu: the button opens the side menu, and sections open by tapping.
+    (function () {
+        var toggle = document.getElementById('navToggle');
+        var scrim = document.getElementById('navScrim');
+        var sidebar = document.querySelector('.sidebar');
+        if (!toggle || !scrim || !sidebar) return;
+        var phone = window.matchMedia('(max-width: 768px)');
+        function setOpen(open) {
+            sidebar.classList.toggle('mobile-open', open);
+            scrim.classList.toggle('show', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            toggle.querySelector('i').className = open ? 'bi bi-x-lg' : 'bi bi-list';
+        }
+        toggle.addEventListener('click', function () { setOpen(!sidebar.classList.contains('mobile-open')); });
+        scrim.addEventListener('click', function () { setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+        sidebar.querySelectorAll('.rail-item.has-flyout > .rail-link').forEach(function (link) {
+            link.addEventListener('click', function () {
+                if (phone.matches) link.parentElement.classList.toggle('is-open');
+            });
+        });
+        phone.addEventListener('change', function () { setOpen(false); });
+    })();
+    </script>
+
     @stack('scripts')
+    @include('admin.partials.button-loader')
 </body>
 </html>
 

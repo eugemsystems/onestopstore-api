@@ -202,7 +202,7 @@
                                     </td>
                                     <td>
                                         @if($transaction->order_id && $transaction->order)
-                                            <a href="{{ route('admin.orders.show', $transaction->order_id) }}"
+                                            <a href="{{ route('admin.orders.show', $transaction->order->order_number) }}"
                                                class="badge bg-primary text-decoration-none"
                                                target="_blank">
                                                 {{ $transaction->order->order_number }}

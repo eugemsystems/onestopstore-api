@@ -152,7 +152,7 @@ use App\Http\Controllers\Admin\AdminQRScannerController;
 use App\Http\Controllers\Admin\AdminQuestionAnswerController;
 
 // Admin Authentication Routes (Guest only)
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(\App\Http\Middleware\AdminThemeStyles::class)->group(function () {
     // Public routes (login page)
     Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
@@ -349,6 +349,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/{id}', [\App\Http\Controllers\Admin\AdminMarketingFeedbackController::class, 'show'])->name('show');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\AdminMarketingFeedbackController::class, 'destroy'])->name('destroy');
             Route::get('/export/csv', [\App\Http\Controllers\Admin\AdminMarketingFeedbackController::class, 'export'])->name('export');
+        });
+
+        // Each person's own light/dark choice
+        Route::post('/theme', [\App\Http\Controllers\Admin\AdminThemeController::class, 'update'])->name('theme.update');
+
+        // Handovers - WhatsApp conversations the bot passed to a person (fed by the MCP connector)
+        Route::prefix('handovers')->name('handovers.')->middleware('permission:handover.index')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AdminHandoverController::class, 'index'])->name('index');
+            Route::post('/{handover}/attend', [\App\Http\Controllers\Admin\AdminHandoverController::class, 'attend'])->middleware('permission:handover.edit')->name('attend');
+            Route::post('/{handover}/reply', [\App\Http\Controllers\Admin\AdminHandoverController::class, 'reply'])->middleware('permission:handover.edit')->name('reply');
         });
 
         // Ask Raines chatbot - admin/developer (full) and Staff Raines (own orders only); scope enforced in the service
@@ -563,6 +573,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('settings')->name('settings.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'update'])->name('update');
+            Route::post('/loader-image', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'uploadLoader'])->name('loader-image');
             Route::get('/reindex-stream', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'reindexStream'])->name('reindex-stream');
         });
 

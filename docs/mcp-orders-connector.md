@@ -71,6 +71,25 @@ Safety rules:
 - Images are given as `https` URLs and are linked, not copied to the media service, so the URL must stay online. Files cannot be uploaded through the connector.
 - Renaming a product changes its URL, as on the edit page.
 
+## Handovers (WhatsApp bot)
+
+The bot calls `create-handover` when a customer needs a person. It appears on **Admin → Handover** (`/admin/handovers`), which refreshes itself every 10 seconds.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `category` | yes | `order_follow_up`, `sales_enquiry` or `other` |
+| `phone` | yes | The number the customer wrote from |
+| `summary` | yes | One line saying what they need |
+| `customer_name`, `order_number`, `urgent` | no | |
+| `details`, `conversation` | no | Full text for staff |
+| `extra` | no | Any other name/value pairs |
+
+The same request sent again within 10 minutes is not added twice. Staff press **Mark attended**; it moves to the **Attended** tab with their name, the time and their note. `list-handovers` lets the bot check.
+
+**Replies to the customer.** Staff press **Reply to customer** (or fill the reply box when marking attended). The connector cannot push messages, so the bot must ask: call `list-handover-replies` regularly, send each `reply` to its `phone`, then call `confirm-handover-reply` with the `handover_id` and `reply_version`. The page shows **Waiting for the bot** until then. The staff note is private and is not for the customer. WhatsApp only allows a free-form message within 24 hours of the customer's last one; later than that the bot needs an approved template.
+
+Admins see the page; other roles need `handover.index` (view) and `handover.edit` (mark attended). The bot signs in with an admin account, like any user of this connector.
+
 ## Deploy checklist
 
 1. Run `./deploy.sh` in the `onestopstore` folder on the server. It installs the new packages (`laravel/mcp`, `laravel/passport`), runs the migrations (the `oauth_*` tables) and rebuilds the config and route caches.

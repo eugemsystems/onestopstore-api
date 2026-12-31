@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -52,6 +52,13 @@
         }
         .btn-login:hover {
             background: #0d47a1;
+        }
+    </style>
+    @include('admin.partials.theme')
+    <style>
+        @media screen {
+            html[data-theme] body { background: radial-gradient(900px 560px at 80% 0%, rgba(124,92,255,.35), transparent 60%), radial-gradient(800px 520px at 10% 100%, rgba(34,211,238,.18), transparent 60%), #090b14 !important; }
+            html[data-theme] body :is(.card,.login-card,.login-container,.login-box) { background: rgba(18,22,38,.92); border: 1px solid rgba(148,163,204,.18); border-radius: 24px; color: #e8ebf7; backdrop-filter: blur(16px); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8); }
         }
     </style>
 </head>
@@ -149,5 +156,6 @@
             });
         });
     </script>
+    @include('admin.partials.button-loader')
 </body>
 </html>

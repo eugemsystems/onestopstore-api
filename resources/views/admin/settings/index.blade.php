@@ -130,6 +130,24 @@
                             </div>
                         </div>
 
+                        <p class="settings-section-title">Loading Animation</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12">
+                                <label class="form-label">Loader image link</label>
+                                <input type="text" class="form-control" id="loaderUrl" data-json-path="general.loader_url" value="{{ $g['loader_url'] ?? '' }}" placeholder="https://example.com/loader.gif">
+                                <div class="form-text">Paste a link to a GIF or image, or upload one below. Leave blank for the built-in animation. Press Save to apply.</div>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Or upload (GIF, WebP, PNG or JPG, up to 5 MB)</label>
+                                <input type="file" class="form-control" id="loaderFile" accept="image/gif,image/webp,image/png,image/jpeg">
+                                <div class="form-text" id="loaderStatus"></div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <img id="loaderPreview" alt="Loader preview" src="{{ \App\Support\LoaderImage::custom() ?? asset('images/onestop-loader.webp') }}"
+                                     style="max-width:100%;max-height:120px;background:#020407;border-radius:10px;">
+                            </div>
+                        </div>
+
                         <p class="settings-section-title">Specials Button</p>
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
@@ -865,6 +883,35 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── Expose globals ───────────────────────────────────────────────────
     window._cmEditor = editor;
 });
+
+// ── Loading animation: upload fills the link box; a pasted link previews ────
+(function () {
+    const file = document.getElementById('loaderFile'), url = document.getElementById('loaderUrl');
+    const preview = document.getElementById('loaderPreview'), status = document.getElementById('loaderStatus');
+    const builtIn = @json(asset('images/onestop-loader.webp'));
+    preview.addEventListener('error', () => { status.textContent = 'That link does not load as an image.'; });
+    preview.addEventListener('load', () => { if (status.textContent.startsWith('That link')) status.textContent = ''; });
+    url.addEventListener('change', () => { preview.src = url.value.trim() || builtIn; });
+    file.addEventListener('change', async () => {
+        if (!file.files.length) return;
+        const body = new FormData();
+        body.append('image', file.files[0]);
+        status.textContent = 'Uploading…';
+        try {
+            const res = await fetch(@json(route('admin.settings.loader-image')), {
+                method: 'POST', body, headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Upload failed (' + res.status + ').');
+            url.value = data.url;
+            preview.src = data.url;
+            status.textContent = 'Uploaded. Press Save to use it.';
+        } catch (e) {
+            status.textContent = e.message;
+        }
+        file.value = '';
+    });
+})();
 
 // ── Collect all form inputs and build / submit JSON ─────────────────────────
 function saveSettings() {

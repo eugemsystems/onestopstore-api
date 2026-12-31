@@ -156,7 +156,7 @@
 
                 {{-- Order link --}}
                 @if($item->order)
-                    <div class="small text-muted mt-1">Order: <a href="{{ route('admin.orders.show', $item->order_id) }}" target="_blank">#{{ $item->order->order_number }}</a></div>
+                    <div class="small text-muted mt-1">Order: <a href="{{ route('admin.orders.show', $item->order->order_number) }}" target="_blank">#{{ $item->order->order_number }}</a></div>
                 @endif
 
                 {{-- Quick notify action (send email when updating to ready/delivery) --}}

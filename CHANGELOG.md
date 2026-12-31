@@ -11,6 +11,17 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.7.0] — 2026-12-31
+
+### Added
+- Admin Handovers page fed by the WhatsApp bot through MCP (`create-handover`, `list-handovers`, `list-handover-replies`, `confirm-handover-reply`): staff reply and mark attended; each account sees its own bot, admins see all; customer names come from our records. Run `php artisan migrate --force` and `php artisan permissions:sync-admin`.
+- New admin design in the store's red with a per-user light/dark switch, phone layout, a One Stop Store loading animation (replaceable under Settings) and a cart that circles busy buttons.
+
+### Fixed
+- Order links in the admin use the order number. The page loader no longer stays up after in-page links.
+
+---
+
 ## [v1.6.1] — 2026-12-27
 
 ### Fixed

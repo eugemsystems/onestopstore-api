@@ -101,6 +101,11 @@ class SyncAdminPermissions extends Command
                 ['name' => 'order.same-day-delivery', 'description' => 'View Same Day Delivery orders page'],
             ],
 
+            'Handovers' => [
+                ['name' => 'handover.index', 'description' => 'View WhatsApp bot handovers'],
+                ['name' => 'handover.edit', 'description' => 'Mark handovers as attended'],
+            ],
+
             'Takealot Link Builder' => [
                 ['name' => 'processing-link-builder.index', 'description' => 'View processing link builder page'],
                 ['name' => 'processing-link-builder.transfer-to-inventory', 'description' => 'Transfer items to inventory shipments'],

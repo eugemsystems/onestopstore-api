@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 
@@ -71,6 +72,23 @@ class AdminSettingsController extends BaseAdminController
                 ->with('error', 'Failed to update settings: ' . $e->getMessage())
                 ->withInput();
         }
+    }
+
+    /** Stores an uploaded loading animation and returns its address; Save on the page puts it to use. */
+    public function uploadLoader(Request $request)
+    {
+        $this->checkPermission('edit');
+
+        // No SVG: it can carry scripts.
+        $request->validate(['image' => 'required|file|mimes:gif,webp,png,jpg,jpeg|max:5120']);
+
+        $path = $request->file('image')->store('loader', 'public');
+        if (!$path || !Storage::disk('public')->exists($path)) {
+            return response()->json(['message' => 'The file could not be saved. Check that storage/app/public is writable.'], 500);
+        }
+
+        // Served through Laravel, so it works where the web server does not hand out files itself.
+        return response()->json(['url' => '/api/auction-files/' . $path]);
     }
 
     /**
