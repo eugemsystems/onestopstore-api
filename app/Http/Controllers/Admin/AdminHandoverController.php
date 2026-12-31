@@ -11,6 +11,7 @@ use App\Support\CustomerNames;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 
 class AdminHandoverController extends Controller
@@ -22,13 +23,19 @@ class AdminHandoverController extends Controller
         $search = trim((string) $request->query('q'));
 
         $user = $request->user();
+        // Each person's choice of bot is remembered in their browser.
+        $cookie = 'handover_bot_' . $user->id;
+        $bot = (string) ($request->query('bot') ?? $request->cookie($cookie) ?? 'all');
+        if ($request->has('bot')) {
+            Cookie::queue($cookie, $bot, 60 * 24 * 365);
+        }
         // The page shows names from our system, so a search must find those too.
         $knownMatches = $search === '' || ctype_digit($search) ? [] : array_keys(array_filter(
-            CustomerNames::forPhones(Handover::visibleTo($user)->distinct()->pluck('phone')),
+            CustomerNames::forPhones(Handover::byBot($bot, $user)->distinct()->pluck('phone')),
             fn (string $name) => str_contains(mb_strtolower($name), mb_strtolower($search))
         ));
         $handovers = Handover::with('attendedBy:id,name', 'replyBy:id,name', 'createdBy:id,name')
-            ->visibleTo($user)
+            ->byBot($bot, $user)
             ->when($tab === 'attended',
                 fn ($q) => $q->where('status', 'attended')->orderByDesc('attended_at'),
                 // Waiting work: urgent first, then whoever has waited longest.
@@ -52,7 +59,7 @@ class AdminHandoverController extends Controller
         // The open thread. Asked for by id, it stays on screen even after it leaves the list,
         // so a half-typed reply never ends up in front of a different customer.
         $selected = $request->integer('id')
-            ? Handover::with('attendedBy:id,name', 'replyBy:id,name', 'createdBy:id,name')->visibleTo($user)->find($request->integer('id'))
+            ? Handover::with('attendedBy:id,name', 'replyBy:id,name', 'createdBy:id,name')->find($request->integer('id'))
             : null;
         $selected ??= $handovers->getCollection()->first();
 
@@ -63,8 +70,10 @@ class AdminHandoverController extends Controller
             'replies' => $selected ? $this->replies($selected) : [],
             'tab' => $tab,
             'search' => $search,
+            'bot' => $bot,
+            'bots' => Handover::whereNotNull('agent_name')->distinct()->orderBy('agent_name')->pluck('agent_name'),
             'handovers' => $handovers,
-            'openCounts' => Handover::open()->visibleTo($user)->selectRaw('category, COUNT(*) as total')->groupBy('category')->pluck('total', 'category'),
+            'openCounts' => Handover::open()->byBot($bot, $user)->selectRaw('category, COUNT(*) as total')->groupBy('category')->pluck('total', 'category'),
             'orderIds' => Order::whereIn('order_number', array_filter([$selected?->order_number]))
                 ->whereNull('parent_id')->pluck('id', 'order_number'),
         ];
@@ -133,7 +142,6 @@ class AdminHandoverController extends Controller
             'reply' => 'nullable|string|max:4000',
         ]);
         $user = $request->user();
-        abort_unless($handover->isVisibleTo($user), 404);
         $reply = trim((string) ($data['reply'] ?? ''));
 
         // Only an open one can be taken, so two people cannot both record it.
@@ -165,7 +173,6 @@ class AdminHandoverController extends Controller
     /** A reply for the bot to pass on, without closing the handover. */
     public function reply(Request $request, Handover $handover): JsonResponse
     {
-        abort_unless($handover->isVisibleTo($request->user()), 404);
         $data = $request->validate(['reply' => 'required|string|max:4000']);
 
         DB::transaction(fn () => $this->saveReply(

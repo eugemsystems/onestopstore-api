@@ -27,7 +27,7 @@ class ListHandovers extends Tool
             'limit' => 'nullable|integer|min:1|max:50',
         ]);
 
-        $handovers = Handover::visibleTo($request->user())
+        $handovers = Handover::query()
             ->when($data['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($data['category'] ?? null, fn ($q, $v) => $q->where('category', $v))
             ->when($data['phone'] ?? null, fn ($q, $v) => $q->where('phone', 'like', '%' . trim($v) . '%'))

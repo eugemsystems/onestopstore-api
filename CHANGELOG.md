@@ -11,6 +11,16 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.8.0] — 2026-12-31
+
+### Added
+- Handovers can be filtered by bot, including "My bots only"; the choice is remembered in your browser.
+
+### Changed
+- Everyone with access to Handovers sees all bots' handovers again. Replies still go only to the bot that sent the conversation.
+
+---
+
 ## [v1.7.0] — 2026-12-31
 
 ### Added

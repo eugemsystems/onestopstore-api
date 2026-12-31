@@ -991,7 +991,7 @@
 
                         {{-- Handovers from the WhatsApp bot --}}
                         @can('handover.index')
-                        @php $openHandovers = rescue(fn () => \App\Models\Handover::open()->visibleTo(auth()->user())->count(), 0, false); @endphp
+                        @php $openHandovers = rescue(fn () => \App\Models\Handover::open()->count(), 0, false); @endphp
                         <div class="rail-item {{ request()->routeIs('admin.handovers.*') ? 'rail-active' : '' }}">
                             <a href="{{ route('admin.handovers.index') }}" class="rail-link" title="Handovers: {{ $openHandovers }} waiting">
                                 <i class="bi bi-person-raised-hand"></i>

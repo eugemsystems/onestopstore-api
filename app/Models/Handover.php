@@ -31,20 +31,14 @@ class Handover extends Model
         'reply_delivered_at' => 'datetime',
     ];
 
-    /** Admins see every bot's handovers; everyone else only those from bots signed in as them. */
-    public static function seesAll(?User $user): bool
+    /** The page's bot filter: everything, "mine" (bots signed in as this user) or "bot:<agent name>". */
+    public function scopeByBot(Builder $query, string $bot, ?User $user): Builder
     {
-        return (bool) $user?->hasRole('admin');
-    }
-
-    public function scopeVisibleTo(Builder $query, ?User $user): Builder
-    {
-        return static::seesAll($user) ? $query : $query->where('created_by_id', $user?->id ?? 0);
-    }
-
-    public function isVisibleTo(?User $user): bool
-    {
-        return static::seesAll($user) || ($user && (int) $this->created_by_id === (int) $user->id);
+        return match (true) {
+            $bot === 'mine' => $query->where('created_by_id', $user?->id ?? 0),
+            str_starts_with($bot, 'bot:') => $query->where('agent_name', substr($bot, 4)),
+            default => $query,
+        };
     }
 
     public function createdBy(): BelongsTo

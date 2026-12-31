@@ -15,10 +15,11 @@
 @media (prefers-reduced-motion:reduce) { .hx-dot { animation:none; } }
 #hx-status { font-size:.75rem; color:var(--dim); }
 .hx-stale #hx-status { color:#f87171; font-weight:700; }
-.hx input, .hx textarea { background:var(--soft); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:9px 13px; outline:none; font-size:.85rem; }
-.hx input:focus, .hx textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,121,129,.18); }
+.hx input, .hx textarea, .hx select { background:var(--soft); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:9px 13px; outline:none; font-size:.85rem; }
+.hx input:focus, .hx textarea:focus, .hx select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,121,129,.18); }
 .hx ::placeholder { color:#7b7071; }
-#hx-search { width:280px; max-width:100%; }
+#hx-search, #hx-bot { width:280px; max-width:100%; }
+#hx-bot { width:190px; margin-left:auto; }
 .hx-tabs { display:flex; gap:8px; flex-wrap:wrap; }
 .hx-tab { display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); color:var(--dim); font-size:.82rem; font-weight:600; background:var(--panel); }
 .hx-tab:hover { color:var(--text); }
@@ -134,6 +135,13 @@ html[data-theme="light"] #hx-error { color:#be123c; }
             <h4 class="hx-title"><span class="hx-dot"></span> Handovers</h4>
             <span id="hx-status">Live. Refreshes every 10 seconds.</span>
         </div>
+        <select id="hx-bot" aria-label="Filter by bot">
+            <option value="all">All bots</option>
+            <option value="mine" @selected($bot === 'mine')>My bots only</option>
+            @foreach ($bots as $name)
+                <option value="bot:{{ $name }}" @selected($bot === 'bot:' . $name)>{{ $name }}</option>
+            @endforeach
+        </select>
         <input id="hx-search" type="search" placeholder="Search number, name, order or words" value="{{ $search }}">
     </div>
 
@@ -264,6 +272,7 @@ html[data-theme="light"] #hx-error { color:#be123c; }
         else if (e.target.closest('[data-back]')) root.classList.remove('show-thread');
     });
 
+    $('hx-bot').addEventListener('change', () => go({ bot: $('hx-bot').value, id: null, page: null }));
     $('hx-search').addEventListener('input', () => {
         clearTimeout(timer);
         timer = setTimeout(() => go({ q: $('hx-search').value.trim(), id: null, page: null }), 400);
