@@ -11,6 +11,13 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.9.3] — 2026-12-31
+
+### Fixed
+- Handovers on phones: an open conversation fills the screen, the reply buttons sit beside the box, and the filters and tabs take two compact lines. (`resources/views/admin/handovers/index.blade.php`)
+
+---
+
 ## [v1.9.2] — 2026-12-31
 
 ### Fixed

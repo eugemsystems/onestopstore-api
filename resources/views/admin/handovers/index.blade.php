@@ -124,7 +124,39 @@ html[data-theme="light"] #hx-error { color:#be123c; }
     .hx.show-thread .hx-pane { display:flex; }
     .hx-back { display:block; }
     .hx-msg { max-width:90%; }
-    .hx-compose { flex-wrap:wrap; } .hx-compose textarea { flex-basis:100%; }
+
+    /* The list: one compact line for the filters, one swipeable line for the tabs. */
+    .hx { height:calc(100vh - 6.5rem); height:calc(100dvh - 6.5rem); min-height:0; gap:8px; }
+    .hx-top { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:8px; }
+    .hx-top > div { grid-column:1 / -1; }
+    .hx-title { font-size:1.05rem; }
+    .hx:not(.hx-stale) #hx-status { display:none; }
+    #hx-bot, #hx-search { width:100%; min-width:0; margin:0; }
+    .hx input, .hx textarea, .hx select { font-size:16px; padding:7px 10px; }   /* 16px stops phones zooming in */
+    .hx-tabs { flex-wrap:nowrap; overflow-x:auto; flex:none; scrollbar-width:none; }
+    .hx-tabs::-webkit-scrollbar { display:none; }
+    .hx-tab { flex:none; padding:6px 11px; font-size:.78rem; }
+
+    /* A conversation takes the whole screen; the back arrow returns to the list. */
+    .hx.show-thread { position:fixed; inset:0; z-index:1042; height:100vh; height:100dvh; gap:0; background:var(--panel); }
+    .hx.show-thread .hx-top, .hx.show-thread .hx-tabs { display:none; }
+    .hx.show-thread .hx-shell { border:0; border-radius:0; box-shadow:none; }
+    body:has(.hx.show-thread) .nav-toggle { display:none !important; }
+    .hx-head { padding:8px 10px; gap:8px; }
+    .hx-head .hx-avatar { width:34px; height:34px; border-radius:11px; }
+    .hx-back { padding:4px 6px; }
+    .hx-head .hx-tags { flex-basis:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .hx-head .hx-tags > * { flex:none; }
+    .hx-chat { padding:12px 10px; }
+
+    /* Reply box and two round buttons on one line */
+    #hx-composer { padding:8px 10px calc(8px + env(safe-area-inset-bottom)); }
+    .hx-compose { gap:8px; }
+    .hx-compose textarea { min-width:0; min-height:42px; max-height:110px; }
+    .hx-compose .hx-btn { flex:none; width:44px; height:42px; padding:0; font-size:0; }
+    .hx-compose .hx-btn i { font-size:1.15rem; }
+    #hx-hint { display:none; }
+    #hx-confirm:not([hidden]) ~ .hx-hint #hx-hint { display:inline; }
 }
 </style>
 @endpush
@@ -155,9 +187,9 @@ html[data-theme="light"] #hx-error { color:#be123c; }
             @can('handover.edit')
                 <form id="hx-composer" hidden>
                     <div class="hx-compose">
-                        <textarea id="hx-reply" rows="1" maxlength="4000" placeholder="Write a reply for the bot to send…"></textarea>
-                        <button type="submit" class="hx-btn hx-send"><i class="bi bi-send-fill"></i> Send</button>
-                        <button type="button" class="hx-btn hx-attend" id="hx-attend"><i class="bi bi-check2"></i> Mark attended</button>
+                        <textarea id="hx-reply" rows="1" maxlength="4000" placeholder="Write a reply…"></textarea>
+                        <button type="submit" class="hx-btn hx-send" aria-label="Send"><i class="bi bi-send-fill"></i> Send</button>
+                        <button type="button" class="hx-btn hx-attend" id="hx-attend" aria-label="Mark attended"><i class="bi bi-check2"></i> Mark attended</button>
                     </div>
                     <div id="hx-confirm" hidden>
                         <input id="hx-note" maxlength="5000" placeholder="Private staff note (optional)">
@@ -205,6 +237,7 @@ html[data-theme="light"] #hx-error { color:#be123c; }
         if (next) next.scrollTop = stick ? next.scrollHeight : top;
 
         setCurrent(thread.dataset);
+        if (next && stick) next.scrollTop = next.scrollHeight;   // the reply box has taken its room by now
 
         const total = Number(tabs.dataset.openTotal || 0);
         document.title = (knownOpen !== null && total > knownOpen ? '🔔 ' : '') + (total ? '(' + total + ') ' : '') + 'Handovers — Admin';
