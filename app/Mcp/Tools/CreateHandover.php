@@ -42,6 +42,7 @@ class CreateHandover extends Tool
 
         // A bot retrying after a timeout must not put the same request on the page twice.
         $existing = Handover::open()->where($attributes)->where('created_by_id', $user->id)
+            ->where('agent_number', trim((string) ($data['agent_number'] ?? '')) ?: null)
             ->where('created_at', '>=', now()->subMinutes(10))->get()
             ->first(fn (Handover $h) => (string) $h->details === (string) ($data['details'] ?? ''));
         if ($existing) {
@@ -79,7 +80,7 @@ class CreateHandover extends Tool
             'conversation' => $schema->string()->description('The WhatsApp messages, oldest first, one per line, each starting "Customer: " or "Bot: ".'),
             'order_number' => $schema->integer()->description('The order number, if this is about an order.'),
             'agent_name' => $schema->string()->description('Your own agent name, as saved in your settings. Always send it: staff use it to tell which bot the message came from.'),
-            'agent_number' => $schema->string()->description('The WhatsApp number you yourself run on (not the customer\'s), with country code. Always send it: staff see which agent you are from it.'),
+            'agent_number' => $schema->string()->description('The WhatsApp number the customer sent their message to, i.e. the agent number this chat is on (not the customer\'s number, and not a login account), with country code. Never guess it.')->required(),
             'urgent' => $schema->boolean()->description('True when it cannot wait.'),
             'extra' => $schema->object()->description('Any other facts as name/value pairs, e.g. {"email": "...", "product_sku": "..."}.'),
         ];

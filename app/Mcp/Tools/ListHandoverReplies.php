@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Replies staff have written for customers that have not been sent yet, oldest first. Check this often. For each one, send "reply" to "phone" on WhatsApp, then call confirm-handover-reply with its handover_id and reply_version so it is not sent twice.')]
+#[Description('Replies staff have written for customers that have not been sent yet, oldest first. Check this often. For each one, send "reply" to "phone" on WhatsApp from the number in "agent_number" (the one that customer messaged), then call confirm-handover-reply with its handover_id and reply_version so it is not sent twice.')]
 #[IsReadOnly]
 class ListHandoverReplies extends Tool
 {
@@ -33,6 +33,7 @@ class ListHandoverReplies extends Tool
                 'reply_version' => $h->reply_version,
                 'phone' => $h->phone,
                 'agent_name' => $h->agent_name,
+                'agent_number' => $h->agent_number,
                 'customer_name' => $h->customer_name,
                 'their_request' => $h->summary,
                 'order_number' => $h->order_number,

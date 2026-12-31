@@ -7,8 +7,8 @@ use App\Models\WhatsappAgent;
 use Illuminate\Support\Collection;
 
 /**
- * Says which bot a handover came from, using the WhatsApp Chat Agents list:
- * first by the number the bot runs on, else by the account it is signed in with.
+ * Says which agent a customer was chatting to: the WhatsApp number they messaged, looked up in
+ * the WhatsApp Chat Agents list. The account a bot signs in with plays no part.
  */
 class BotIdentity
 {
@@ -29,37 +29,32 @@ class BotIdentity
         return strlen($digits) >= 9 ? substr($digits, -9) : null;
     }
 
-    /** @return array{key:string,label:string,colour:string} */
+    /** @return array{key:string,label:string,number:?string,colour:string,user_id:?int} */
     public function of(Handover $handover): array
     {
-        $agent = null;
-        if ($number = self::digits($handover->agent_number)) {
-            $agent = $this->agents->first(fn (WhatsappAgent $a) => self::digits($a->whatsapp_number) === $number);
-        }
-        if (!$agent && $handover->created_by_id) {
-            $own = $this->agents->where('user_id', $handover->created_by_id);
-            $named = $own->first(fn (WhatsappAgent $a) => strcasecmp(trim($a->name), (string) $handover->agent_name) === 0);
-            // With several agents on one account there is no telling which, unless the name matches.
-            $agent = $named ?? ($own->count() === 1 ? $own->first() : null);
+        $number = self::digits($handover->agent_number);
+        if (!$number) {
+            return ['key' => 'unsent', 'label' => 'Agent number not sent', 'number' => null, 'colour' => '#64748b', 'user_id' => null];
         }
 
-        if ($agent) {
-            return [
-                'key' => 'agent:' . $agent->id,
-                'label' => trim(implode(' ', array_filter([trim($agent->name), trim((string) $agent->jobTitle?->name)]))) . ' Bot',
-                'colour' => self::COLOURS[($agent->id - 1) % count(self::COLOURS)],
-            ];
+        $agent = $this->agents->first(fn (WhatsappAgent $a) => self::digits($a->whatsapp_number) === $number);
+        if (!$agent) {
+            return ['key' => 'number:' . $number, 'label' => 'Unlisted agent ' . $handover->agent_number, 'number' => $handover->agent_number, 'colour' => '#64748b', 'user_id' => null];
         }
 
-        $label = $handover->agentLabel();
-
-        return ['key' => 'name:' . $label, 'label' => $label, 'colour' => '#64748b'];
+        return [
+            'key' => 'agent:' . $agent->id,
+            'label' => trim(implode(' ', array_filter([trim($agent->name), trim((string) $agent->jobTitle?->name)]))) . ' Bot',
+            'number' => $agent->whatsapp_number,
+            'colour' => self::COLOURS[($agent->id - 1) % count(self::COLOURS)],
+            'user_id' => $agent->user_id,
+        ];
     }
 
     /** One handover standing for each distinct sender, to work out who has sent anything. */
     private function senders(): Collection
     {
-        return Handover::with('createdBy:id,name')->select('agent_name', 'agent_number', 'created_by_id')->distinct()->get();
+        return Handover::query()->select('agent_number')->distinct()->get();
     }
 
     /** @return Collection<string,string> filter key => label */
@@ -68,23 +63,22 @@ class BotIdentity
         return $this->senders()->map(fn (Handover $h) => $this->of($h))->pluck('label', 'key')->sort();
     }
 
-    /** Narrows a handover query to one choice in the filter: "all", "mine" or a bot's key. */
+    /** Narrows a handover query to one choice in the filter: "all", "mine" (agents assigned to this user) or a key from options(). */
     public function filter($query, string $bot, int $userId)
     {
-        if ($bot === 'mine') {
-            return $query->where('created_by_id', $userId);
-        }
-        if (!str_starts_with($bot, 'agent:') && !str_starts_with($bot, 'name:')) {
+        if ($bot === '' || $bot === 'all') {
             return $query;
         }
-        $matches = $this->senders()->filter(fn (Handover $h) => $this->of($h)['key'] === $bot);
+        $numbers = $this->senders()->filter(function (Handover $h) use ($bot, $userId) {
+            $who = $this->of($h);
 
-        return $query->where(function ($q) use ($matches) {
-            $q->whereRaw('1 = 0');
-            foreach ($matches as $m) {
-                $q->orWhere(fn ($q) => $q->where('agent_name', $m->agent_name)
-                    ->where('agent_number', $m->agent_number)
-                    ->where('created_by_id', $m->created_by_id));
+            return $bot === 'mine' ? (int) $who['user_id'] === $userId : $who['key'] === $bot;
+        })->pluck('agent_number');
+
+        return $query->where(function ($q) use ($numbers) {
+            $q->whereIn('agent_number', $numbers->filter()->values());
+            if ($numbers->contains(null)) {
+                $q->orWhereNull('agent_number');
             }
         });
     }

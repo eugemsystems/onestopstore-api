@@ -11,6 +11,13 @@ Update this file in the same commit as every change.
 
 ---
 
+## [v1.9.1] — 2026-12-31
+
+### Fixed
+- Handover agents are identified only by the WhatsApp number the customer messaged (`agent_number`), never by the account the bot signs in with. "My agents only" follows the user linked to each Chat Agent; replies carry `agent_number`.
+
+---
+
 ## [v1.9.0] — 2026-12-31
 
 ### Added

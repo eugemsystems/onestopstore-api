@@ -61,6 +61,7 @@
                 <em>{{ $labels[$selected->category] ?? $selected->category }}</em>
                 @php $who = $identity->of($selected); @endphp
                 <em class="hx-bot-badge" style="--bot:{{ $who['colour'] }}"><i class="bi bi-robot"></i> {{ $who['label'] }}</em>
+                @if ($who['number'])<em>Customer chatted to {{ $who['number'] }}</em>@endif
                 @if ($selected->order_number)
                     @if (isset($orderIds[$selected->order_number]) && auth()->user()->can('order.show'))
                         <a class="hx-order" href="{{ route('admin.orders.show', $selected->order_number) }}" target="_blank">Order #{{ $selected->order_number }} <i class="bi bi-box-arrow-up-right"></i></a>

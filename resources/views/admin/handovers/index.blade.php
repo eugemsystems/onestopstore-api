@@ -136,9 +136,9 @@ html[data-theme="light"] #hx-error { color:#be123c; }
             <h4 class="hx-title"><span class="hx-dot"></span> Handovers</h4>
             <span id="hx-status">Live. Refreshes every 10 seconds.</span>
         </div>
-        <select id="hx-bot" aria-label="Filter by bot">
-            <option value="all">All bots</option>
-            <option value="mine" @selected($bot === 'mine')>My bots only</option>
+        <select id="hx-bot" aria-label="Filter by agent">
+            <option value="all">All agents</option>
+            <option value="mine" @selected($bot === 'mine')>My agents only</option>
             @foreach ($bots as $key => $label)
                 <option value="{{ $key }}" @selected($bot === $key)>{{ $label }}</option>
             @endforeach
