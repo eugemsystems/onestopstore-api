@@ -20,6 +20,8 @@ class AttachmentController extends Controller
      */
     public function index(Request $request)
     {
+        $this->staffOrVendorOnly();
+
         return response()->json($this->repository->fetchAll($request));
     }
 
@@ -57,6 +59,8 @@ class AttachmentController extends Controller
      */
     public function update(Request $request, $uuid)
     {
+        $this->staffOrVendorOnly();
+
         $updated = $this->repository->update($request->all(), $uuid);
         return response()->json($updated);
     }
@@ -66,8 +70,16 @@ class AttachmentController extends Controller
      */
     public function destroy($uuid)
     {
+        $this->staffOrVendorOnly();
+
         $result = $this->repository->destroy($uuid);
         return response()->json($result);
+    }
+
+    private function staffOrVendorOnly(): void
+    {
+        $user = request()->user();
+        abort_unless(\App\Support\AccessGuard::isStaff($user) || \App\Support\AccessGuard::isVendor($user), 403);
     }
 
     /**

@@ -619,9 +619,8 @@
                         }
 
                         // Always serve through the /api/layby-files/ route
-                        $documentUrl = $storagePath
-                            ? rtrim(config('app.url'), '/') . '/api/layby-files/' . $storagePath
-                            : null;
+                        // with a link that stops working after 30 minutes
+                        $documentUrl = \App\Support\SecureDocument::url($storagePath);
 
                         // Determine file type for preview
                         $extension = $fileName ? strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) : '';

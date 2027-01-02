@@ -6,6 +6,8 @@ use Exception;
 use App\Models\Order;
 use App\Enums\RoleEnum;
 use App\Helpers\Helpers;
+use App\Support\AccessGuard;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Http\Request;
 use App\Http\Requests\CreateOrderRequest;
 use App\Http\Requests\UpdateOrderRequest;
@@ -191,6 +193,8 @@ class OrderController extends Controller
 
     public function indexCrm(Request $request)
     {
+        abort_unless(AccessGuard::isStaff($request->user()), 403);
+
         try {
             $orders = $this->repository->whereNull('parent_id')
                 ->with(['order_status','sub_orders','products:id,name,slug,price,sale_price,sku','sub_orders.products:id,name,slug,price,sale_price,sku','shipping_address','order_transactions'])
@@ -325,6 +329,29 @@ class OrderController extends Controller
      */
     public function store(CreateOrderRequest $request)
     {
+        $user = $request->user();
+
+        if (!AccessGuard::isStaff($user)) {
+            $key = 'place-order:' . $user->id;
+            if (RateLimiter::tooManyAttempts($key, 10)) {
+                return response()->json(['message' => 'Too many orders. Please try again later.', 'success' => false], 429);
+            }
+            RateLimiter::hit($key, 600);
+
+            // Customers only ever order for themselves, with their own addresses.
+            $ids = array_unique([(int) $request->billing_address_id, (int) $request->shipping_address_id]);
+            $owned = \App\Models\Address::whereIn('id', $ids)->where('user_id', $user->id)->count();
+            abort_if($owned !== count($ids), 403, 'You can only use your own addresses.');
+
+            foreach (['order_status_id', 'order_status', 'order_status_slug', 'order_status_name',
+                      'payment_status', 'created_by_id', 'parent_id', 'tax_total'] as $field) {
+                $request->request->remove($field);
+                $request->json()->remove($field);
+                $request->query->remove($field);
+            }
+            $request->merge(['consumer_id' => $user->id]);
+        }
+
         return $this->repository->placeOrder($request);
     }
 
@@ -642,7 +669,14 @@ class OrderController extends Controller
      */
     public function update(UpdateOrderRequest $request, Order $order)
     {
-        $result = $this->repository->update($request->all(), $order->getId($request));
+        $user = $request->user();
+        abort_unless(AccessGuard::isStaff($user) || AccessGuard::isVendor($user), 403);
+        if (!AccessGuard::isStaff($user)) {
+            abort_unless($order->store_id && (int) $order->store_id === (int) Helpers::getCurrentVendorStoreId(), 403);
+        }
+
+        // Always use the order in the URL. Never an "id" sent in the body.
+        $result = $this->repository->update($request->except(['id', 'order_number', 'created_by_id']), $order->id);
 
         // Cache invalidation removed since we're no longer caching order lists
 
@@ -680,6 +714,8 @@ class OrderController extends Controller
      */
     public function trackOrder(Request $request)
     {
+        $this->ownOrderOnly($request);
+
         return $this->repository->trackOrder($request->order_number);
     }
 
@@ -695,7 +731,20 @@ class OrderController extends Controller
      */
     public function verifyPayment(Request $request)
     {
+        $this->ownOrderOnly($request);
+
         return $this->repository->verifyPayment($request);
+    }
+
+    /** Customers can only follow and pay for their own orders. */
+    private function ownOrderOnly(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless(
+            AccessGuard::isStaff($user) || AccessGuard::isVendor($user)
+            || Order::where('order_number', (int) $request->order_number)->where('consumer_id', $user?->id)->exists(),
+            403
+        );
     }
 
     /**
@@ -722,6 +771,8 @@ class OrderController extends Controller
      */
     public function rePayment(Request $request)
     {
+        $this->ownOrderOnly($request);
+
         return $this->repository->rePayment($request);
     }
 
@@ -922,6 +973,8 @@ class OrderController extends Controller
      */
     public function updateItemStatus(Request $request, string $orderNumber)
     {
+        abort_unless(AccessGuard::isStaff($request->user()), 403);
+
         // DEBUG: Write to file to prove this method is being called
         $debugFile = storage_path('logs/api-item-update-calls.txt');
         file_put_contents($debugFile, date('Y-m-d H:i:s') . " | Order: {$orderNumber} | From CRM: " . ($request->header('X-From-CRM') ? 'YES' : 'NO') . "\n", FILE_APPEND);

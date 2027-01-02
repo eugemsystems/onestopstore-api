@@ -334,7 +334,7 @@ class AuthController extends Controller
                 throw new Exception($validator->messages()->first(), 422);
             }
 
-            $token = rand(11111, 99999);
+            $token = random_int(10000, 99999);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['email' => $request->email],
                 [
@@ -388,6 +388,8 @@ class AuthController extends Controller
             if ($validator->fails()) {
                 throw new Exception($validator->messages()->first(), 422);
             }
+
+            $this->limitResetAttempts($request->email);
 
             $user =  DB::table('password_reset_tokens')
                     ->where('token',$request->token)
@@ -448,6 +450,8 @@ class AuthController extends Controller
                 throw new Exception($validator->messages()->first(), 422);
             }
 
+            $this->limitResetAttempts($request->email);
+
             $user =  DB::table('password_reset_tokens')
                 ->where('token',$request->token)
                 ->where('email',$request->email)
@@ -462,6 +466,8 @@ class AuthController extends Controller
                 ->update(['password' => Hash::make($request->password)]);
 
             DB::table('password_reset_tokens')->where('email',$request->email)->delete();
+            // Sign the account out everywhere after a reset.
+            User::whereEmail($request->email)->first()?->tokens()->delete();
             DB::commit();
 
             return [
@@ -557,5 +563,15 @@ class AuthController extends Controller
             'message' => 'Verification email sent. Please check your inbox.',
             'success' => true,
         ]);
+    }
+
+    /** Ten guesses per email per hour, from any number of IPs. A 5-digit code needs this. */
+    private function limitResetAttempts(string $email): void
+    {
+        $key = 'password-reset:' . sha1($email);
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 10)) {
+            throw new Exception('Too many attempts. Please try again later.', 429);
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
     }
 }

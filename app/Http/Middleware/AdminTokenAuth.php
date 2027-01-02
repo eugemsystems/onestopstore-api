@@ -4,6 +4,9 @@ namespace App\Http\Middleware;
 
 use Closure;
 use App\Enums\RoleEnum;
+use App\Models\Order;
+use App\Models\Product;
+use App\Support\AccessGuard;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -75,6 +78,50 @@ class AdminTokenAuth
                 ->with('error', 'Access denied. Consumers cannot access the admin panel.');
         }
 
-        return $next($request);
+        // Staff may go on. Vendors only reach their own pages, products and orders.
+        // Any other account, such as one with no role, is refused. (Before, only
+        // customers were refused, so a vendor could open every admin page.)
+        if (AccessGuard::isStaff($user) || $request->routeIs('admin.logout')) {
+            return $next($request);
+        }
+
+        $isVendor = AccessGuard::isVendor($user);
+        if ($isVendor && $this->vendorMayOpen($request, $user)) {
+            return $next($request);
+        }
+
+        if ($isApiRequest || $request->expectsJson()) {
+            return response()->json(['message' => 'Access denied.', 'success' => false], 403);
+        }
+
+        return redirect()->route($isVendor ? 'admin.vendor.dashboard' : 'admin.login')
+            ->with('error', 'You do not have access to that page.');
+    }
+
+    private function vendorMayOpen(Request $request, $user): bool
+    {
+        if ($request->routeIs(
+            'admin.vendor.*', 'admin.profile', 'admin.products.create', 'admin.products.store',
+            'admin.products.categories.search', 'admin.products.brands.search', 'admin.products.attributes.search'
+        )) {
+            return true;
+        }
+
+        $storeId = $user->store?->id;
+        if (!$storeId) {
+            return false;
+        }
+
+        if ($request->routeIs('admin.products.edit', 'admin.products.update')) {
+            return Product::whereKey((int) $request->route('id'))->where('store_id', $storeId)->exists();
+        }
+
+        if ($request->routeIs('admin.orders.show')) {
+            return Order::where('order_number', (int) $request->route('orderNumber'))
+                ->whereHas('products', fn ($query) => $query->where('products.store_id', $storeId))
+                ->exists();
+        }
+
+        return false;
     }
 }

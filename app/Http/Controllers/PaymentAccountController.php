@@ -84,6 +84,9 @@ class PaymentAccountController extends Controller
      */
     public function show(PaymentAccount $paymentAccount)
     {
+        $user = request()->user();
+        abort_unless(\App\Support\AccessGuard::isStaff($user) || (int) $paymentAccount->user_id === (int) $user?->id, 403);
+
         return $this->repository->show($paymentAccount->id);
     }
 

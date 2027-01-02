@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Address;
 use App\Enums\RoleEnum;
 use App\Helpers\Helpers;
+use App\Support\AccessGuard;
 use Illuminate\Http\Request;
 use App\Http\Requests\CreateAddressRequest;
 use App\Http\Requests\UpdateAddressRequest;
@@ -36,7 +37,7 @@ class AddressController extends Controller
     public function index(Request $request)
     {
         $address = $this->filter($this->repository);
-        return $address->latest('created_at')->paginate($request->paginate ?? $address->count());
+        return $address->latest('created_at')->paginate($request->paginate ?? max(1, $address->count()));
     }
 
     /**
@@ -61,6 +62,10 @@ class AddressController extends Controller
      */
     public function store(CreateAddressRequest $request)
     {
+        if (!AccessGuard::isStaff($request->user())) {
+            $request->merge(['user_id' => $request->user()->id]);
+        }
+
         return $this->repository->store($request);
     }
 
@@ -76,7 +81,8 @@ class AddressController extends Controller
      */
     public function show(Address $address)
     {
-        $this->authorizeAddressAccess($address);
+        $this->ensureOwner($address);
+
         return $this->repository->show($address->id);
     }
 
@@ -93,8 +99,13 @@ class AddressController extends Controller
      */
     public function update(UpdateAddressRequest $request, Address $address)
     {
-        $this->authorizeAddressAccess($address);
-        return $this->repository->update($request->all(), $address->getId($request));
+        $this->ensureOwner($address);
+        $data = $request->except(['id']);
+        if (!AccessGuard::isStaff($request->user())) {
+            unset($data['user_id']);
+        }
+
+        return $this->repository->update($data, $address->id);
     }
 
     /**
@@ -109,45 +120,26 @@ class AddressController extends Controller
      */
     public function destroy(Request $request, Address $address)
     {
-        $this->authorizeAddressAccess($address);
-        return $this->repository->destroy($address->getId($request));
+        $this->ensureOwner($address);
+
+        return $this->repository->destroy($address->id);
+    }
+
+    private function ensureOwner(Address $address): void
+    {
+        $user = request()->user();
+        abort_unless(AccessGuard::isStaff($user) || (int) $address->user_id === (int) $user?->id, 403);
     }
 
     public function filter($address)
     {
-        $roleName = Helpers::getCurrentRoleName();
-        if ($roleName != RoleEnum::ADMIN) {
-            $currentUserId = Helpers::getCurrentUserId();
-            if (empty($currentUserId)) {
-                return $address->whereRaw('1 = 0');
-            }
-            // $address is the Prettus repository, not a query builder --
-            // where() is proxied via __call() to the underlying model and
-            // returns a NEW builder rather than mutating the repository in
-            // place. The return value must be captured, otherwise this
-            // filter silently does nothing and index() returns every
-            // address in the table, unscoped, to every user.
-            $address = $address->where('user_id', $currentUserId);
+        // Everyone except staff sees only their own addresses. This used to call
+        // $address->where(...) and throw the result away, so the list showed everyone's.
+        $user = request()->user();
+        if (!AccessGuard::isStaff($user)) {
+            $address = $address->scopeQuery(fn ($query) => $query->where('user_id', $user?->id));
         }
 
         return $address;
-    }
-
-    /**
-     * Route-model binding fetches an address by raw ID with no ownership
-     * filtering, so every action on a single address must explicitly check
-     * that it belongs to the requesting user (unless they're an admin).
-     */
-    private function authorizeAddressAccess(Address $address): void
-    {
-        $roleName = Helpers::getCurrentRoleName();
-        if ($roleName == RoleEnum::ADMIN) {
-            return;
-        }
-
-        $currentUserId = Helpers::getCurrentUserId();
-        if (empty($currentUserId) || (int) $address->user_id !== (int) $currentUserId) {
-            abort(403, 'You are not authorized to access this address.');
-        }
     }
 }

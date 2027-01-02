@@ -33,7 +33,15 @@ class AdminAuthController extends Controller
             'password' => 'required'
         ]);
 
-        if (Auth::attempt($credentials, $request->filled('remember'))) {
+        // Match the email case-insensitively (phone keyboards capitalise it, and
+        // Postgres compares exactly).
+        $email = strtolower(trim($credentials['email']));
+        $attempt = [
+            'password' => $credentials['password'],
+            fn ($query) => $query->whereRaw('LOWER(email) = ?', [$email]),
+        ];
+
+        if (Auth::attempt($attempt, $request->filled('remember'))) {
             $request->session()->regenerate();
 
             $user = auth()->user();

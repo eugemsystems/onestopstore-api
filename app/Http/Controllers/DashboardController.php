@@ -28,6 +28,8 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
+        $this->staffOrVendorOnly($request);
+
         return $this->repository->index($request);
     }
 
@@ -42,6 +44,14 @@ class DashboardController extends Controller
      */
     public function chart(Request $request)
     {
+        $this->staffOrVendorOnly($request);
+
         return $this->repository->chart($request);
+    }
+
+    private function staffOrVendorOnly(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless(\App\Support\AccessGuard::isStaff($user) || \App\Support\AccessGuard::isVendor($user), 403);
     }
 }

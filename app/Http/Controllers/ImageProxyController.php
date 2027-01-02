@@ -34,12 +34,11 @@ class ImageProxyController extends Controller
         $allowedDomains = [
             'media.takealot.com',
             'media.onestopstore.co.zw',
-            'localhost',
         ];
 
         $allowed = false;
         foreach ($allowedDomains as $domain) {
-            if (str_contains($host, $domain)) {
+            if (strtolower($host) === $domain && in_array($parsedUrl['scheme'] ?? '', ['http', 'https'], true)) {
                 $allowed = true;
                 break;
             }
@@ -64,6 +63,7 @@ class ImageProxyController extends Controller
         try {
             // Fetch the image with a longer timeout and connection timeout
             $response = Http::withOptions([
+                'allow_redirects' => false,
                 'connect_timeout' => 10,
                 'timeout'         => 30,
             ])->withHeaders([

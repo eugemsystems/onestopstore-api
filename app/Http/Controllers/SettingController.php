@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Helpers;
 use App\Models\Setting;
+use App\Support\PublicSettings;
 use Illuminate\Http\Request;
 use App\Http\Requests\UpdateSettingRequest;
 use App\Repositories\Eloquents\SettingRepository;
@@ -37,7 +38,8 @@ class SettingController extends Controller
      * )
      */
     public function indexFront(Request $request){
-        return $this->respondWithSettings($request);
+        // Anyone can call this, so passwords and keys are emptied (the fields stay).
+        return $this->respondWithSettings($request, true);
     }
 
     /**
@@ -46,9 +48,12 @@ class SettingController extends Controller
      * through Setting's values accessor/mutator, which would rebuild
      * default_currency from scratch and undo the coercion.
      */
-    private function respondWithSettings(Request $request)
+    private function respondWithSettings(Request $request, bool $public = false)
     {
         $data = getCachedSettings()->toArray();
+        if ($public) {
+            $data['values'] = PublicSettings::clean($data['values']);
+        }
 
         if (Helpers::isMobileClient($request->userAgent())) {
             $data['values'] = Helpers::coerceSettingsForMobile($data['values']);
@@ -71,6 +76,7 @@ class SettingController extends Controller
     public function frontSettings(Request $request)
     {
         $settings = $this->repository->frontSettings();
+        $settings['values'] = PublicSettings::clean($settings['values']);
 
         if (Helpers::isMobileClient($request->userAgent())) {
             $settings['values'] = Helpers::coerceSettingsForMobile($settings['values']);

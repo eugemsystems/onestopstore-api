@@ -120,11 +120,11 @@ Route::match(['GET','POST'], '/dpo/return', 'App\Http\Controllers\DpoController@
 
 
 // Authentication
-Route::post('/login', 'App\Http\Controllers\AuthController@login');
-Route::post('/register', 'App\Http\Controllers\AuthController@register');
-Route::post('/forgot-password', 'App\Http\Controllers\AuthController@forgotPassword');
-Route::post('/verify-token', 'App\Http\Controllers\AuthController@verifyToken');
-Route::post('/update-password', 'App\Http\Controllers\AuthController@updatePassword');
+Route::post('/login', 'App\Http\Controllers\AuthController@login')->middleware('throttle:sign-in');
+Route::post('/register', 'App\Http\Controllers\AuthController@register')->middleware('throttle:sign-up');
+Route::post('/forgot-password', 'App\Http\Controllers\AuthController@forgotPassword')->middleware('throttle:password-reset');
+Route::post('/verify-token', 'App\Http\Controllers\AuthController@verifyToken')->middleware('throttle:password-reset');
+Route::post('/update-password', 'App\Http\Controllers\AuthController@updatePassword')->middleware('throttle:password-reset');
 
 // Analytics - Public tracking endpoints (no auth required)
 Route::prefix('analytics')->middleware(['throttle:analytics', 'filter.bots'])->group(function () {
@@ -135,7 +135,7 @@ Route::prefix('analytics')->middleware(['throttle:analytics', 'filter.bots'])->g
     Route::get('/active-users', 'App\Http\Controllers\Analytics\AnalyticsController@getActiveUsers');
 
     // Protected analytics endpoints (admin only)
-    Route::middleware(['auth:sanctum'])->group(function () {
+    Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class])->group(function () {
         Route::get('/dashboard/stats', 'App\Http\Controllers\Analytics\AnalyticsController@getDashboardStats');
         Route::get('/dashboard/timeseries', 'App\Http\Controllers\Analytics\AnalyticsController@getTimeSeriesData');
         Route::get('/cart-abandonments', 'App\Http\Controllers\Analytics\AnalyticsController@getCartAbandonments');
@@ -275,25 +275,25 @@ Route::apiResource('question-and-answer', 'App\Http\Controllers\QuestionAndAnswe
 Route::get('front/review', 'App\Http\Controllers\ReviewController@frontIndex');
 
 // Import Fast (web UI)
-Route::get('import-fast', [App\Http\Controllers\ImportFastController::class, 'index']);
-Route::post('import-fast/upload', [App\Http\Controllers\ImportFastController::class, 'upload']);
-Route::post('import-fast/upload-chunk', [App\Http\Controllers\ImportFastController::class, 'uploadChunk']);
-Route::post('import-fast/upload-complete', [App\Http\Controllers\ImportFastController::class, 'uploadComplete']);
-Route::post('import-fast/delete-files', [App\Http\Controllers\ImportFastController::class, 'deleteFiles']);
-Route::post('import-fast/run', [App\Http\Controllers\ImportFastController::class, 'run']);
-Route::get('import-fast/history', [App\Http\Controllers\ImportFastController::class, 'history']);
-Route::get('import-fast/batch/{batchId}', [App\Http\Controllers\ImportFastController::class, 'batchDetails']);
-Route::post('import-fast/resume-failed', [App\Http\Controllers\ImportFastController::class, 'resumeFailed']);
+Route::get('import-fast', [App\Http\Controllers\ImportFastController::class, 'index'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/upload', [App\Http\Controllers\ImportFastController::class, 'upload'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/upload-chunk', [App\Http\Controllers\ImportFastController::class, 'uploadChunk'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/upload-complete', [App\Http\Controllers\ImportFastController::class, 'uploadComplete'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/delete-files', [App\Http\Controllers\ImportFastController::class, 'deleteFiles'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/run', [App\Http\Controllers\ImportFastController::class, 'run'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::get('import-fast/history', [App\Http\Controllers\ImportFastController::class, 'history'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::get('import-fast/batch/{batchId}', [App\Http\Controllers\ImportFastController::class, 'batchDetails'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('import-fast/resume-failed', [App\Http\Controllers\ImportFastController::class, 'resumeFailed'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
 
 // Back Order Management (web UI)
-Route::get('back-orders', [App\Http\Controllers\BackOrderController::class, 'index']);
-Route::post('back-orders/upload', [App\Http\Controllers\BackOrderController::class, 'upload']);
-Route::get('back-orders/files', [App\Http\Controllers\BackOrderController::class, 'getUploadedFiles']);
-Route::post('back-orders/process', [App\Http\Controllers\BackOrderController::class, 'processFiles']);
-Route::get('back-orders/status', [App\Http\Controllers\BackOrderController::class, 'getStatus']);
-Route::post('back-orders/delete-files', [App\Http\Controllers\BackOrderController::class, 'deleteFiles']);
-Route::post('back-orders/clear-all', [App\Http\Controllers\BackOrderController::class, 'clearAll']);
-Route::get('back-orders/history', [App\Http\Controllers\BackOrderController::class, 'history']);
+Route::get('back-orders', [App\Http\Controllers\BackOrderController::class, 'index'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('back-orders/upload', [App\Http\Controllers\BackOrderController::class, 'upload'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::get('back-orders/files', [App\Http\Controllers\BackOrderController::class, 'getUploadedFiles'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('back-orders/process', [App\Http\Controllers\BackOrderController::class, 'processFiles'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::get('back-orders/status', [App\Http\Controllers\BackOrderController::class, 'getStatus'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('back-orders/delete-files', [App\Http\Controllers\BackOrderController::class, 'deleteFiles'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::post('back-orders/clear-all', [App\Http\Controllers\BackOrderController::class, 'clearAll'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
+Route::get('back-orders/history', [App\Http\Controllers\BackOrderController::class, 'history'])->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class]);
 
 // ContactUs
 Route::post('/contact-us', 'App\Http\Controllers\ContactUsController@contactUs');
@@ -351,7 +351,9 @@ Route::group(['middleware' => ['localization','auth:sanctum']], function () {
   // ***********  Frontend   ***********
   Route::apiResource('cart', 'App\Http\Controllers\CartController');
   Route::apiResource('refund', 'App\Http\Controllers\RefundController');
-  Route::apiResource('returns', 'App\Http\Controllers\ReturnController');
+  Route::apiResource('returns', 'App\Http\Controllers\ReturnController')->only(['index', 'store', 'show']);
+  // Approving a return gives money back, so only staff can do it.
+  Route::apiResource('returns', 'App\Http\Controllers\ReturnController')->only(['update', 'destroy'])->middleware(\App\Http\Middleware\EnsureStaff::class);
   Route::apiResource('compare', 'App\Http\Controllers\CompareController');
   Route::apiResource('wishlist', 'App\Http\Controllers\WishlistController');
 
@@ -399,8 +401,8 @@ Route::group(['middleware' => ['localization','auth:sanctum']], function () {
   Route::post('product/deleteAll', 'App\Http\Controllers\ProductController@deleteAll')->middleware('can:product.destroy');
 
   //Import
-  Route::get('products/import', 'App\Http\Controllers\ProductImportController@showImportForm')->name('products.import.form');
-  Route::post('products/import', 'App\Http\Controllers\ProductImportController@import')->name('products.import');
+  Route::get('products/import', 'App\Http\Controllers\ProductImportController@showImportForm')->name('products.import.form')->middleware(\App\Http\Middleware\EnsureStaff::class);
+  Route::post('products/import', 'App\Http\Controllers\ProductImportController@import')->name('products.import')->middleware(\App\Http\Middleware\EnsureStaff::class);
 
   // Attributes & Attribute Values
   Route::apiResource('attribute', 'App\Http\Controllers\AttributeController',[
@@ -453,17 +455,18 @@ Route::group(['middleware' => ['localization','auth:sanctum']], function () {
   Route::apiResource('withdrawRequest', 'App\Http\Controllers\WithdrawRequestController');
 
   // Transactions (payments)
-  Route::get('transactions/dpo-zambia', 'App\Http\Controllers\TransactionController@dpoZambia');
-  Route::get('transactions/payfast', 'App\Http\Controllers\TransactionController@payfast');
-  Route::get('transactions/pesepay', 'App\Http\Controllers\TransactionController@pesepay');
-  Route::get('transactions/yoco', 'App\Http\Controllers\TransactionController@yoco');
+  Route::get('transactions/dpo-zambia', 'App\Http\Controllers\TransactionController@dpoZambia')->middleware(\App\Http\Middleware\EnsureStaff::class);
+  Route::get('transactions/payfast', 'App\Http\Controllers\TransactionController@payfast')->middleware(\App\Http\Middleware\EnsureStaff::class);
+  Route::get('transactions/pesepay', 'App\Http\Controllers\TransactionController@pesepay')->middleware(\App\Http\Middleware\EnsureStaff::class);
+  Route::get('transactions/yoco', 'App\Http\Controllers\TransactionController@yoco')->middleware(\App\Http\Middleware\EnsureStaff::class);
 
   // Orders
   Route::post('order/{order}/cancel-item', 'App\Http\Controllers\OrderController@adminCancelItem')->middleware('can:order.edit');
   Route::apiResource('order', 'App\Http\Controllers\OrderController');
   Route::post('checkout','App\Http\Controllers\CheckoutController@verifyCheckout');
   Route::post('checkout/quotation-pdf', [\App\Http\Controllers\CheckoutQuotationController::class, 'download']);
-  Route::apiResource('order-notes', 'App\Http\Controllers\OrderNoteController')->except(['create','edit']);
+  Route::apiResource('order-notes', 'App\Http\Controllers\OrderNoteController')->only(['index', 'store', 'show']);
+  Route::apiResource('order-notes', 'App\Http\Controllers\OrderNoteController')->only(['update', 'destroy'])->middleware(\App\Http\Middleware\EnsureStaff::class);
   Route::post('rePayment', 'App\Http\Controllers\OrderController@rePayment');
   Route::get('trackOrder/{order_number}', 'App\Http\Controllers\OrderController@trackOrder');
   Route::get('verifyPayment/{order_number}', 'App\Http\Controllers\OrderController@verifyPayment');
@@ -576,7 +579,7 @@ Route::prefix('backend')->group(function (){
 });
 
 // Admin Vendor Applications
-Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureStaff::class])->group(function () {
     // App Version management
     Route::get('/app-versions', [\App\Http\Controllers\Admin\AdminAppVersionController::class, 'index']);
     Route::put('/app-versions/{platform}', [\App\Http\Controllers\Admin\AdminAppVersionController::class, 'upsert']);
@@ -595,8 +598,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/crm-orders/{order}', [App\Http\Controllers\OrderController::class, 'show']);
     Route::put('/crm-orders/{order}', [App\Http\Controllers\OrderController::class, 'update']);
     Route::put('/order/{order_number}/item-status', [App\Http\Controllers\OrderController::class, 'updateItemStatus'])->where('order_number', '.*');
-    Route::put('/crm-inventory-shipments', [App\Http\Controllers\Api\InventoryShipmentController::class, 'store']);
-    Route::patch('/crm-inventory-shipments/{id}/signed-by', [App\Http\Controllers\Api\InventoryShipmentController::class, 'updateSignedBy']);
+    Route::put('/crm-inventory-shipments', [App\Http\Controllers\Api\InventoryShipmentController::class, 'store'])->middleware(\App\Http\Middleware\EnsureStaff::class);
+    Route::patch('/crm-inventory-shipments/{id}/signed-by', [App\Http\Controllers\Api\InventoryShipmentController::class, 'updateSignedBy'])->middleware(\App\Http\Middleware\EnsureStaff::class);
 
     // Ticket System Routes
     Route::prefix('tickets')->group(function () {
@@ -623,7 +626,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     });
 
     // Inventory Receiving Routes (Mobile App)
-    Route::prefix('inventory-receiving')->group(function () {
+    Route::prefix('inventory-receiving')->middleware(\App\Http\Middleware\EnsureStaff::class)->group(function () {
         Route::post('/scan', [App\Http\Controllers\Api\InventoryReceivingController::class, 'scan']);
         Route::get('/list', [App\Http\Controllers\Api\InventoryReceivingController::class, 'getList']);
         Route::delete('/{id}', [App\Http\Controllers\Api\InventoryReceivingController::class, 'removeItem']);
@@ -632,7 +635,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     });
 
     // Inventory Shipments Routes (Mobile App)
-    Route::prefix('inventory-shipments')->group(function () {
+    Route::prefix('inventory-shipments')->middleware(\App\Http\Middleware\EnsureStaff::class)->group(function () {
         Route::get('/', [App\Http\Controllers\Api\InventoryShipmentController::class, 'index']);
         Route::get('/filters', [App\Http\Controllers\Api\InventoryShipmentController::class, 'filters']);
         Route::get('/staff-raines', [App\Http\Controllers\Api\InventoryShipmentController::class, 'staffRaines']);
@@ -650,20 +653,26 @@ Route::get('/product-feed-categories-tree-root', [App\Http\Controllers\ProductCo
 
 // Stream layby documents via Laravel (bypasses nginx symlink issues)
 // URL format: /api/layby-files/layby_documents/2026/03/06/{uuid}.pdf
-// Files are UUID-named so unguessable — no auth guard needed.
+// Customer ID documents: only short-lived signed links work (see App\Support\SecureDocument).
 Route::get('/layby-files/{path}', function ($path) {
     // $path already contains the full relative path (e.g. layby_documents/2026/03/06/file.pdf)
     if (!Storage::disk('public')->exists($path)) {
         abort(404);
     }
 
-    return Storage::disk('public')->response($path);
-})->where('path', '.*');
+    return Storage::disk('public')->response($path, null, [
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->where('path', '.*')->middleware('signed:relative')->name('layby-files.show');
 
 // Stream auction images via Laravel (bypasses nginx symlink issues on production)
 // URL format: /api/auction-files/auction-images/{filename}
 // Files are UUID-named so unguessable — no auth guard needed.
 Route::get('/auction-files/{path}', function ($path) {
+    // Images only, and never the customer document folders.
+    abort_unless(preg_match('#^(?!layby)[A-Za-z0-9_-]+/(?!.*\.\.).+\.(jpe?g|png|gif|webp|avif)$#i', $path), 404);
+
     if (!Storage::disk('public')->exists($path)) {
         abort(404);
     }

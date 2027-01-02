@@ -291,7 +291,7 @@ class Order extends Model
      */
     public function shipping_address(): HasOne
     {
-        return $this->hasOne(Address::class, 'id', 'shipping_address_id');
+        return $this->hasOne(Address::class, 'id', 'shipping_address_id')->withTrashed();
     }
 
     /**
@@ -299,7 +299,7 @@ class Order extends Model
      */
     public function billing_address(): HasOne
     {
-        return $this->hasOne(Address::class, 'id', 'billing_address_id');
+        return $this->hasOne(Address::class, 'id', 'billing_address_id')->withTrashed();
     }
 
     /**

@@ -217,6 +217,13 @@ class ReturnController extends Controller
             'include_all_accessories' => 'required|boolean',
         ]);
 
+        // Customers can only return things from their own orders.
+        abort_unless(
+            \App\Support\AccessGuard::isStaff($request->user())
+            || Order::whereKey($validated['order_id'])->where('consumer_id', $request->user()->id)->exists(),
+            403
+        );
+
         $payload = array_merge($validated, [
             'user_id' => auth()->id(),
             'status' => 'pending',

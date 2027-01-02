@@ -273,11 +273,14 @@ class WalletController extends Controller
 
     public function filter($wallet, $request)
     {
-        $consumer_id = $request->consumer_id ?? Helpers::getCurrentUserId();
+        // Customers can only see their own balance, whatever consumer_id they send.
+        $consumer_id = \App\Support\AccessGuard::isStaff($request->user())
+            ? ($request->consumer_id ?? Helpers::getCurrentUserId())
+            : $request->user()->id;
         $wallet = $wallet->where('consumer_id',$consumer_id)->first();
 
         if (!$wallet) {
-            $wallet = $this->getWallet($request->consumer_id ?? Helpers::getCurrentUserId());
+            $wallet = $this->getWallet($consumer_id);
             $wallet = $wallet->fresh();
         }
 

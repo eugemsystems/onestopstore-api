@@ -97,6 +97,9 @@ return [
 
     'middleware' => [
         'web',
+        // Logs hold customer details: only signed-in administrators and developers may read them.
+        \App\Http\Middleware\AdminTokenAuth::class,
+        'role:admin|developer',
         \Opcodes\LogViewer\Http\Middleware\AuthorizeLogViewer::class,
     ],
 
@@ -111,6 +114,8 @@ return [
 
     'api_middleware' => [
         'web',
+        \App\Http\Middleware\AdminTokenAuth::class,
+        'role:admin|developer',
         \Opcodes\LogViewer\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         \Opcodes\LogViewer\Http\Middleware\AuthorizeLogViewer::class,
     ],

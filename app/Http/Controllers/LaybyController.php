@@ -776,7 +776,7 @@ class LaybyController extends Controller
                     'attachment_id' => $doc->id_document_attachment_id,
                     'type' => $doc->id_document_type,
                     'number' => $doc->id_document_number,
-                    'url' => $attachment->original_url ?? $attachment->image_url ?? null,
+                    'url' => \App\Support\SecureDocument::sign($attachment?->getRawOriginal('image_url')),
                     'uploaded_at' => $doc->created_at->format('M d, Y'),
                 ];
             })
@@ -900,7 +900,8 @@ class LaybyController extends Controller
         $totalChunks = (int) $request->input('totalChunks');
 
         // Store chunks in temporary directory
-        $tmpDir = storage_path('app/layby_document_chunks/' . $uploadId);
+        abort_if($uploadId === '' || $totalChunks > 40 || $chunkIndex >= $totalChunks, 422, 'Invalid upload.');
+        $tmpDir = storage_path('app/layby_document_chunks/' . $request->user()->id . '_' . $uploadId);
         if (!is_dir($tmpDir)) {
             \File::makeDirectory($tmpDir, 0755, true);
         }
@@ -981,7 +982,11 @@ class LaybyController extends Controller
             $fileName = $request->input('fileName');
             $totalChunks = (int) $request->input('totalChunks');
 
-            $tmpDir = storage_path('app/layby_document_chunks/' . $uploadId);
+            if ($uploadId === '' || $totalChunks > 40) {
+                return response()->json(['success' => false, 'message' => 'Invalid upload.'], 422);
+            }
+
+            $tmpDir = storage_path('app/layby_document_chunks/' . $request->user()->id . '_' . $uploadId);
 
             if (!is_dir($tmpDir)) {
                 return response()->json([
@@ -991,7 +996,7 @@ class LaybyController extends Controller
             }
 
         // Assemble chunks into temporary file
-        $finalPath = storage_path('app/temp_layby_documents/' . $uploadId . '_' . $fileName);
+        $finalPath = storage_path('app/temp_layby_documents/' . \Illuminate\Support\Str::uuid() . '.upload');
         $finalDir = dirname($finalPath);
 
         if (!is_dir($finalDir)) {
@@ -1033,15 +1038,23 @@ class LaybyController extends Controller
 
         // Validate file type (images and PDFs allowed)
         $mimeType = mime_content_type($finalPath);
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/jpg', 'application/pdf'];
+        $extensions = [
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif',
+            'image/webp' => 'webp', 'application/pdf' => 'pdf',
+        ];
 
-        if (!in_array($mimeType, $allowedMimes)) {
+        if (!isset($extensions[$mimeType])) {
             @unlink($finalPath);
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid file type. Only images and PDFs are allowed.',
             ], 400);
         }
+
+        // The saved extension comes from the file's real type, never from the name the
+        // user sent. This is what let "x.php" be stored and run.
+        $baseName = \Illuminate\Support\Str::slug(pathinfo($fileName, PATHINFO_FILENAME)) ?: 'document';
+        $fileName = $baseName . '.' . $extensions[$mimeType];
 
         // Create UploadedFile instance from assembled file
         $uploadedFile = new \Illuminate\Http\UploadedFile(
@@ -1061,7 +1074,7 @@ class LaybyController extends Controller
 
         // Handle both Eloquent models and plain objects
         if (is_object($attachment)) {
-            $url = $attachment->image_url
+            $url = \App\Support\SecureDocument::sign($attachment->image_url)
                 ?? $attachment->original_url
                 ?? (method_exists($attachment, 'getAttributes') ? ($attachment->getAttributes()['original_url'] ?? null) : null);
 

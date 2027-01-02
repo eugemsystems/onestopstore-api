@@ -34,6 +34,12 @@ return [
         ],
     ],
 
+    // Media app (uploads). The key must match MEDIA_SERVICE_KEY in the media app.
+    'media' => [
+        'url' => env('IMAGE_API_URL', 'http://localhost:8002/api'),
+        'key' => env('MEDIA_SERVICE_KEY'),
+    ],
+
     'crm' => [
         'base_url'       => env('CRM_BASE_URL'),
         'webhook_url'    => env('CRM_WEBHOOK_URL'),

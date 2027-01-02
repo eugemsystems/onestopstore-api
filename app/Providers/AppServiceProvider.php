@@ -66,6 +66,32 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Sign-in limits count per email address. The website signs customers in from its own server,
+        // so they all share one IP address and a small limit per IP would lock everyone out.
+        $signInLimits = fn (int $minutes, int $perEmail, int $perIp) => function ($request) use ($minutes, $perEmail, $perIp) {
+            $email = $request->input('email');
+            $email = is_string($email) ? mb_strtolower(trim($email)) : '';
+            $limits = [\Illuminate\Cache\RateLimiting\Limit::perMinutes($minutes, $perIp)->by($request->path() . '|ip|' . $request->ip())];
+            if ($email !== '') {
+                $limits[] = \Illuminate\Cache\RateLimiting\Limit::perMinutes($minutes, $perEmail)->by($request->path() . '|email|' . $email);
+            }
+
+            return $limits;
+        };
+        \Illuminate\Support\Facades\RateLimiter::for('sign-in', $signInLimits(1, 10, 300));
+        \Illuminate\Support\Facades\RateLimiter::for('sign-up', $signInLimits(10, 5, 100));
+        \Illuminate\Support\Facades\RateLimiter::for('password-reset', $signInLimits(10, 6, 60));
+
+        // Identify ourselves to the media app, which refuses uploads and deletes without this key.
+        \Illuminate\Support\Facades\Http::globalRequestMiddleware(function ($request) {
+            $mediaHost = parse_url((string) config('services.media.url'), PHP_URL_HOST);
+            $key = (string) config('services.media.key');
+            $isMedia = $mediaHost && $key !== '' && $request->getUri()->getHost() === $mediaHost
+                && preg_match('#/attachments(/|$)#', $request->getUri()->getPath());
+
+            return $isMedia ? $request->withHeader('X-Media-Key', $key) : $request;
+        });
+
         // MCP connector (OAuth via Passport): own consent screen and shorter-lived tokens.
         Passport::authorizationView('mcp.authorize');
         Passport::tokensExpireIn(now()->addDays(7));

@@ -181,11 +181,14 @@ class PointsController extends Controller
 
     public function filter($points, $request)
     {
-        $consumer_id = $request->consumer_id ?? Helpers::getCurrentUserId();
+        // Customers can only see their own balance, whatever consumer_id they send.
+        $consumer_id = \App\Support\AccessGuard::isStaff($request->user())
+            ? ($request->consumer_id ?? Helpers::getCurrentUserId())
+            : $request->user()->id;
         $points = $this->repository->where('consumer_id',$consumer_id)->first();
 
         if (!$points) {
-            $points = $this->getPoints($request->consumer_id);
+            $points = $this->getPoints($consumer_id);
             $points = $points->fresh();
         }
 

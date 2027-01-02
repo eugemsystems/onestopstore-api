@@ -70,9 +70,16 @@ class SyncOrderItemStatusToCrm implements ShouldQueue
 
         try {;
 
+            // Signed like the other CRM webhooks, so nobody else can change item statuses.
+            $raw = json_encode($webhookPayload);
+            $signature = hash_hmac('sha256', $raw, (string) config('services.crm.webhook_secret'));
+
             $response = Http::timeout(5)
                 ->retry(2, 100)
-                ->post($crmBaseUrl . '/api/webhooks/order/item-status', $webhookPayload);
+                ->acceptJson()
+                ->withHeaders(['X-Signature' => 'sha256=' . $signature])
+                ->withBody($raw, 'application/json')
+                ->post($crmBaseUrl . '/api/webhooks/order/item-status');
 
             if (!$response->successful()) {
 
