@@ -29,7 +29,13 @@ class HandlePesePayPayment
      */
     public function handle(PaymentSucceeded $event)
     {
-        $data = (array) ($event->getData() ?? []);
+        // The message only tells us which payment to look up. Everything else comes from Pesepay itself.
+        $sent = (array) ($event->getData() ?? []);
+        $data = \App\Support\PaymentProof::pesepay($sent['referenceNumber'] ?? null);
+        if (!$data) {
+            Log::warning('Pesepay listener: Pesepay does not know this payment');
+            return;
+        }
         //Log::info('Pesepay listener: PaymentSucceeded received', ['payload' => $data]);
 
         // Resolve order number robustly
@@ -59,6 +65,9 @@ class HandlePesePayPayment
 
         // Map gateway status to internal PaymentStatus
         $gatewayStatus = strtoupper((string) ($data['transactionStatus'] ?? ''));
+        if ($gatewayStatus === 'SUCCESS' && !\App\Support\PaymentProof::isEnough($order, $data['amountDetails']['amount'] ?? 0, $data['amountDetails']['currencyCode'] ?? 'USD', 'Pesepay')) {
+            return;
+        }
         $status = match ($gatewayStatus) {
             'SUCCESS'            => PaymentStatus::COMPLETED,
             'PENDING', 'INITIATED', 'PROCESSING', 'PARTIALLY_PAID' => PaymentStatus::PROCESSING,

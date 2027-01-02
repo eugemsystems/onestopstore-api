@@ -54,6 +54,14 @@ class AdminAuthController extends Controller
                 ]);
             }
 
+            // Sellers wait until their store is approved.
+            if ($user->hasRole('vendor') && !$user->store()->where('is_approved', 1)->where('status', 1)->exists()) {
+                Auth::logout();
+                return back()->withErrors([
+                    'email' => 'Your store is not approved yet. Please wait for our email.',
+                ]);
+            }
+
             // Redirect vendor to vendor dashboard
             if ($user->hasRole('vendor')) {
                 return redirect()->intended(route('admin.vendor.dashboard'));

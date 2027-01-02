@@ -98,8 +98,9 @@ class StoreRepository extends BaseRepository
                     'hide_vendor_email' => $request->hide_vendor_email,
                     'hide_vendor_phone' => $request->hide_vendor_phone,
                     'vendor_id' => $user->id,
-                    'status' => $request->status ?? 0,
-                    'is_approved' => $settings['activation']['store_auto_approve'],
+                    // Every new seller waits until a person approves the store.
+                    'status' => 0,
+                    'is_approved' => 0,
                     // New vendor registration fields
                     'is_vat_registered' => $request->is_vat_registered,
                     'vat_number' => $request->vat_number,

@@ -572,7 +572,7 @@ Route::group(['middleware' => ['localization','auth:sanctum']], function () {
 });
 
 Route::prefix('backend')->group(function (){
-    Route::post('/login', 'App\Http\Controllers\AuthController@backendLogin');
+    Route::post('/login', 'App\Http\Controllers\AuthController@backendLogin')->middleware('throttle:sign-in');
     Route::group(['middleware' => ['localization','auth:sanctum']], function () {
         Route::get('settings', 'App\Http\Controllers\SettingController@index')->middleware('can:setting.index');
     });
@@ -683,6 +683,11 @@ Route::get('/auction-files/{path}', function ($path) {
 // Stream sitemap XML files via Laravel (same pattern as auction-files)
 // URL format: /api/sitemaps/{filename}.xml
 Route::get('/sitemaps/{path}', function ($path) {
+    // Sitemap files only, and never a path that climbs out of the sitemaps folder.
+    // Without this, "/sitemaps/../layby_documents/<file>" would reach a customer ID document,
+    // because that path stays inside the public disk and so is not blocked as traversal.
+    abort_unless(preg_match('#^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*\\.(?:xml|xsl|txt)$#', $path) && !str_contains($path, '..'), 404);
+
     $filePath = "sitemaps/{$path}";
     if (!Storage::disk('public')->exists($filePath)) {
         abort(404);

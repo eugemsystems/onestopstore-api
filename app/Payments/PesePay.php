@@ -22,7 +22,12 @@ class PesePay
     public static function webhookHandler($request)
     {
         try {
-            $data = $request->all();
+            // Only believe what Pesepay itself says about this payment, never the message.
+            $sent = $request->all();
+            $data = \App\Support\PaymentProof::pesepay($sent['referenceNumber'] ?? $sent['reference'] ?? $sent['transactionReference'] ?? null);
+            if (!$data) {
+                return response()->json(['ok' => false, 'message' => 'Unknown payment.'], 400);
+            }
 
 //            Log::info('Pesepay webhook: incoming', [
 //                'data' => $data,
@@ -137,6 +142,10 @@ class PesePay
                 // Check if this is a layby payment before updating order
                 if ($order->note && preg_match('/TEMP_LAYBY_PAYMENT:(\d+)/', $order->note, $laybyMatches)) {
 
+                    if ($isSuccess && !\App\Support\PaymentProof::isEnough($order, $data['amountDetails']['amount'] ?? 0, $data['amountDetails']['currencyCode'] ?? 'USD', 'Pesepay')) {
+                        return response()->json(['ok' => true]);
+                    }
+
                     // Determine payment status
                     $paymentStatus = 'pending';
                     if ($isSuccess) {
@@ -153,6 +162,10 @@ class PesePay
                         $paymentStatus
                     );
 
+                    return response()->json(['ok' => true]);
+                }
+
+                if ($isSuccess && !\App\Support\PaymentProof::isEnough($order, $data['amountDetails']['amount'] ?? 0, $data['amountDetails']['currencyCode'] ?? 'USD', 'Pesepay')) {
                     return response()->json(['ok' => true]);
                 }
 

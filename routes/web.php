@@ -155,7 +155,15 @@ use App\Http\Controllers\Admin\AdminQuestionAnswerController;
 Route::prefix('admin')->name('admin.')->middleware(\App\Http\Middleware\AdminThemeStyles::class)->group(function () {
     // Public routes (login page)
     Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+
+    // Two-step login (the code from the phone), after the password
+    Route::get('/two-factor', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'show'])->name('two-factor');
+    Route::post('/two-factor', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'submit'])->middleware('throttle:15,1')->name('two-factor.submit');
+
+    // After a password reset everyone must choose a new password here before anything else
+    Route::get('/new-password', [\App\Http\Controllers\Admin\AdminStaffPasswordController::class, 'choose'])->name('new-password');
+    Route::post('/new-password', [\App\Http\Controllers\Admin\AdminStaffPasswordController::class, 'save'])->middleware('throttle:20,1')->name('new-password.save');
 
     // Set token cookie and redirect (called after successful API login)
     Route::get('/set-token', function () {
@@ -677,6 +685,8 @@ Route::prefix('backups')->name('backups.')->group(function () {
         Route::prefix('users')->name('users.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\AdminUserController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\Admin\AdminUserController::class, 'create'])->name('create');
+            Route::get('/passwords', [\App\Http\Controllers\Admin\AdminStaffPasswordController::class, 'index'])->name('passwords');
+            Route::post('/passwords', [\App\Http\Controllers\Admin\AdminStaffPasswordController::class, 'reset'])->middleware('throttle:10,1')->name('passwords.reset');
             Route::post('/', [\App\Http\Controllers\Admin\AdminUserController::class, 'store'])->name('store');
             Route::post('/bulk-update-branch', [\App\Http\Controllers\Admin\AdminUserController::class, 'bulkUpdateBranch'])->name('bulk-update-branch');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\AdminUserController::class, 'edit'])->name('edit');

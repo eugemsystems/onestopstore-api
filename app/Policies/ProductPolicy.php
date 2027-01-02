@@ -58,7 +58,7 @@ class ProductPolicy
     {
         if ($user->can('product.edit') &&
             ($user->role->name != RoleEnum::VENDOR || $user->id == $product->created_by_id ||
-                $user->store?->id == $product->store_id)) {
+                ($product->store_id && $user->store?->id === $product->store_id))) {
             return true;
         }
     }
@@ -74,7 +74,7 @@ class ProductPolicy
     {
         if ($user->can('product.destroy') &&
             ($user->role->name != RoleEnum::VENDOR || $user->id == $product->created_by_id ||
-                $user->store?->id == $product->store_id)) {
+                ($product->store_id && $user->store?->id === $product->store_id))) {
             return true;
         }
     }

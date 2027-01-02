@@ -100,6 +100,13 @@ class AdminTokenAuth
 
     private function vendorMayOpen(Request $request, $user): bool
     {
+        // Changing products needs an approved store.
+        $store = $user->store;
+        $open = $store && $store->is_approved && $store->status && !$store->is_banned;
+        if (!$open && !$request->isMethodSafe()) {
+            return false;
+        }
+
         if ($request->routeIs(
             'admin.vendor.*', 'admin.profile', 'admin.products.create', 'admin.products.store',
             'admin.products.categories.search', 'admin.products.brands.search', 'admin.products.attributes.search'
@@ -107,7 +114,7 @@ class AdminTokenAuth
             return true;
         }
 
-        $storeId = $user->store?->id;
+        $storeId = $store?->id;
         if (!$storeId) {
             return false;
         }

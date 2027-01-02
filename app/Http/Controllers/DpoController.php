@@ -108,6 +108,9 @@ class DpoController extends Controller
                 $arr = json_decode(json_encode($xmlResp), true);
                 $token = $arr['TransToken'] ?? $arr['Token'] ?? null;
                 $redirectUrl = $arr['RedirectURL'] ?? null;
+                if ($token) {
+                    \App\Support\PaymentProof::rememberDpo((string) $token, $ref, $amount, $currency);
+                }
 
                 if (!$redirectUrl && $token) {
                     $redirectUrl = $base . str_replace('{token}', $token, $redirectTemplate);

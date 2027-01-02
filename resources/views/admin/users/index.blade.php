@@ -11,6 +11,11 @@
             <p class="text-muted mb-0">Manage users, roles, and permissions</p>
         </div>
         <div>
+            @role('admin')
+            <a href="{{ route('admin.users.passwords') }}" class="btn btn-outline-danger">
+                <i class="bi bi-key-fill"></i> Reset team passwords
+            </a>
+            @endrole
             @can('user.create')
             <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-circle"></i> Add New User

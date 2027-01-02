@@ -39,6 +39,14 @@ class HandlePayfastPayment
             return;
         }
 
+        // The amount and the receiving account are part of the payment page's address, so check both.
+        if ($ipnData['payment_status'] === 'COMPLETE'
+            && ((string) ($ipnData['merchant_id'] ?? '') !== (string) config('payfast.merchant_id')
+                || !\App\Support\PaymentProof::isEnough($order, $ipnData['amount_gross'] ?? 0, 'ZAR', 'PayFast'))) {
+            Log::critical('PayFast: payment not accepted, check it by hand', ['order' => $order->order_number]);
+            return;
+        }
+
         switch ($ipnData['payment_status']) {
             case 'COMPLETE':
                 $status = PayfastStatus::COMPLETED;

@@ -282,6 +282,11 @@ class Yoco
      */
     public static function webhookHandler($request)
     {
+        // Yoco is no longer used, and its messages were accepted without proof.
+        if (!config('services.yoco.webhook_enabled', false)) {
+            return response()->json(['message' => 'Yoco payments are switched off.'], 410);
+        }
+
         try {
             $payload = $request->getContent();
             $data = $request->all();

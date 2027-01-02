@@ -22,6 +22,11 @@ class CacheUserPermissionsOnLogin
      */
     public function handle(Login $event): void
     {
+        // Remember which password this login used. A login from before a password change stops working.
+        if ($event->guard === 'web' && $event->user && request()->hasSession()) {
+            request()->session()->put(\App\Support\StaffPassword::SESSION, \App\Support\StaffPassword::mark($event->user));
+        }
+
         try {
             // Cache user permissions on login
             $user = $event->user;

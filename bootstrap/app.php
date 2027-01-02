@@ -32,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Add banned vendor check to web routes
         $middleware->web(append: [
             \App\Http\Middleware\CheckBannedVendor::class,
+            // Staff and sellers need a code from their phone as well as a password.
+            \App\Http\Middleware\RequireTwoFactor::class,
         ]);
 
         $middleware->api(prepend: [
@@ -41,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             \App\Http\Middleware\CoerceMobileResponse::class,
+            // Sellers may only change their own products.
+            \App\Http\Middleware\SellerLimits::class,
         ]);
 
         $middleware->alias([

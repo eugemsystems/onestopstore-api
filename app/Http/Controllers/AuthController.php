@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Enums\RoleEnum;
 use App\Helpers\Helpers;
+use App\Support\TwoFactor;
 use Illuminate\Http\Request;
 use App\Mail\ForgotPassword;
 use App\Enums\WalletPointsDetail;
@@ -89,7 +90,8 @@ class AuthController extends Controller
     public function verifyVendor(User $vendor)
     {
         if (Helpers::isMultiVendorEnable()) {
-            if ($vendor?->store?->first()?->is_approved) {
+            // Their own store. (This used to look at the first store in the shop, so every seller got in.)
+            if ($vendor->store()->where('is_approved', 1)->where('status', 1)->exists()) {
                 return true;
             }
 
@@ -132,18 +134,34 @@ class AuthController extends Controller
 
             $user = $verifyResult;
 
-            if (!Hash::check($request->password, $user->password) || $user->hasRole(RoleEnum::CONSUMER)) {
+            // The 6-digit code may be sent as "otp", or typed straight after the password.
+            [$passwordIsRight, $code] = TwoFactor::splitPassword($user, $request->password, $request->input('otp'));
+
+            if (!$passwordIsRight || $user->hasRole(RoleEnum::CONSUMER)) {
                 return response()->json([
                     'message' => 'The entered backend credentials are incorrect. Please try again!',
                     'success' => false
                 ], 400);
             }
 
-            $expiresAt = now()->addHours(6); // Admin session/token valid for 6 hours
-            $token = $user->createToken('admin_auth', ['*'], $expiresAt)->plainTextToken;
             if ($user->hasRole(RoleEnum::VENDOR)) {
                 $this->verifyVendor($user);
             }
+
+            if ($refusal = TwoFactor::refusal($user, $code)) {
+                return response()->json(['message' => $refusal, 'success' => false, 'two_factor_required' => true], 400);
+            }
+
+            if (TwoFactor::isTeam($user) && \App\Support\StaffPassword::pending($user)) {
+                return response()->json([
+                    'message' => 'Choose your new password first: open ' . route('admin.login') . ' in a browser and sign in there once.',
+                    'success' => false,
+                    'password_change_required' => true,
+                ], 400);
+            }
+
+            $expiresAt = now()->addHours(6); // Admin session/token valid for 6 hours
+            $token = $user->createToken('admin_auth', ['*'], $expiresAt)->plainTextToken;
 
             $user->tokens()->update([
                 'role_type' => $user->getRoleNames()->first()

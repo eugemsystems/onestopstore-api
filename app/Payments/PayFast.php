@@ -21,6 +21,12 @@ class PayFast
     {
         try {
 
+            // Anyone can send this message, so PayFast must confirm that it is theirs.
+            if (!\App\Support\PaymentProof::payfast($request)) {
+                Log::warning('PayFast webhook: PayFast did not confirm this message', ['ip' => $request->ip()]);
+                return response('Not confirmed', 400);
+            }
+
             // Check if this is a layby payment (using custom_str1)
             $customStr1 = $request->input('custom_str1');
 
@@ -46,6 +52,9 @@ class PayFast
                         // Get the layby payment to get the user_id
                         $laybyPayment = \App\Models\LaybyPayment::find($paymentId);
                         $authUserId = $laybyPayment ? $laybyPayment->user_id : null;
+                        if ($laybyPayment && !\App\Support\PaymentProof::amountIsEnough((float) $laybyPayment->amount, $request->input('amount_gross'), 'ZAR', 'PayFast', 'layby payment ' . $paymentId)) {
+                            return response('OK', 200);
+                        }
 
                         // Use EXACT same structure as package does for order payments
                         $transactionData = [
@@ -136,6 +145,10 @@ class PayFast
 
             // Regular order payment - use existing logic
             $pfStatus = strtoupper((string) $request->input('payment_status', ''));
+
+            if ($pfStatus === 'COMPLETE' && !\App\Support\PaymentProof::isEnough($order, $request->input('amount_gross'), 'ZAR', 'PayFast')) {
+                return response('OK', 200);
+            }
 
             if ($pfStatus === 'COMPLETE') {
                 // Mark order as completed

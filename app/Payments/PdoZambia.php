@@ -72,19 +72,19 @@ class PdoZambia
                         ?? '');
                     $resultCode  = (string) ($request->input('ResultCode') ?? '');
                     $ccApproval  = trim((string) ($request->input('CCDapproval') ?? ''));
-                    $transId     = (string) ($request->input('TransID')
-                        ?? $request->input('TransactionToken')
-                        ?? $request->input('TransToken')
-                        ?? $request->input('Token')
-                        ?? '');
+                    $transId     = \App\Support\PaymentProof::dpoToken($request);
 
-                    // Persist the real gateway transaction id if provided
-                    if ($transId !== '') {
-                        $order->order_transactions()->updateOrCreate(
-                            ['order_id' => $order->id],
-                            ['transaction_id' => $transId]
-                        );
+                    // The payment page must have been made for this order. Otherwise one real payment
+                    // could be shown again to pay for other orders.
+                    if (!\App\Support\PaymentProof::dpoBelongsTo($transId, $order)) {
+                        Log::warning('DPO: message ignored, the payment does not belong to this order', ['order' => $order->order_number, 'ip' => $request->ip()]);
+                        return response()->json(['ok' => true]);
                     }
+
+                    $order->order_transactions()->updateOrCreate(
+                        ['order_id' => $order->id],
+                        ['transaction_id' => $transId]
+                    );
 
                     // Determine status
                     $raw = strtolower($rawStatus);
@@ -94,9 +94,9 @@ class PdoZambia
                     if ($transId !== '') {
                         $verify = self::verifyWithDpo($transId);
                         if (is_array($verify)) {
-                            $vStatus  = strtolower((string) ($verify['TransactionStatus'] ?? $verify['Result'] ?? ''));
-                            $vCode    = (string) ($verify['ResultCode'] ?? $verify['Result'] ?? '');
-                            $vApprove = trim((string) ($verify['CCDapproval'] ?? ''));
+                            $vStatus  = strtolower(self::strFrom($verify, 'TransactionStatus') ?: self::strFrom($verify, 'Result'));
+                            $vCode    = self::strFrom($verify, 'ResultCode') ?: self::strFrom($verify, 'Result');
+                            $vApprove = is_string($verify['CCDapproval'] ?? null) ? trim($verify['CCDapproval']) : '';
 
                             if (in_array($vStatus, ['paid', 'success', 'completed', 'approved'], true)) {
                                 $isSuccess = true;
@@ -110,20 +110,7 @@ class PdoZambia
                         }
                     }
 
-                    // Explicit textual success (fallback)
-                    if (!$isSuccess && in_array($raw, ['paid', 'success', 'completed', 'approved'], true)) {
-                        $isSuccess = true;
-                    }
-
-                    // Approval/auth code present is commonly success (browser redirect case)
-                    if (!$isSuccess && $ccApproval !== '') {
-                        $isSuccess = true;
-                    }
-
-                    // Result codes: treat 0/000 as success when present
-                    if (!$isSuccess && $resultCode !== '') {
-                        $isSuccess = in_array($resultCode, ['0', '000'], true);
-                    }
+                    // Only DPO's own answer counts. What the message says is never enough.
 
                     // Map final status
                     if ($isSuccess) {
@@ -369,14 +356,18 @@ class PdoZambia
                 return $order;
             }
 
+            if (!\App\Support\PaymentProof::dpoBelongsTo($token, $order)) {
+                return $order;
+            }
+
             $verify = self::verifyWithDpo($token);
             if (!is_array($verify)) {
                 return $order;
             }
 
-            $vStatus  = strtolower((string) ($verify['TransactionStatus'] ?? $verify['Result'] ?? ''));
-            $vCode    = (string) ($verify['ResultCode'] ?? $verify['Result'] ?? '');
-            $vApprove = trim((string) ($verify['CCDapproval'] ?? ''));
+            $vStatus  = strtolower(self::strFrom($verify, 'TransactionStatus') ?: self::strFrom($verify, 'Result'));
+            $vCode    = self::strFrom($verify, 'ResultCode') ?: self::strFrom($verify, 'Result');
+            $vApprove = is_string($verify['CCDapproval'] ?? null) ? trim($verify['CCDapproval']) : '';
 
             $isSuccess = false;
             if (in_array($vStatus, ['paid', 'success', 'completed', 'approved'], true)) {

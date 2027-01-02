@@ -195,6 +195,9 @@ class OrderRepository extends BaseRepository
             }
 
             $items = $this->calculate($request);
+            if ($items instanceof \Illuminate\Http\JsonResponse) {
+                throw \App\Exceptions\ItemUnavailable::from($items);
+            }
             // YOCO: Handle currency context for Yoco payments
             // Backend ZAR conversion is DISABLED — Yoco gateway handles conversion like PayFast.
             try {
@@ -346,6 +349,9 @@ class OrderRepository extends BaseRepository
 
             return $this->createPayment($order, $request);
 
+        } catch (\App\Exceptions\ItemUnavailable $e) {
+            DB::rollback();
+            throw $e;
         } catch (Exception $e) {
 
             DB::rollback();
